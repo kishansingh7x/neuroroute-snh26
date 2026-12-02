@@ -1,0 +1,131 @@
+{
+  "service": {
+    "name": "neuroroute-inference-engine",
+    "version": "0.1.0",
+    "max_hops": 2
+  },
+  "providers": {
+    "groq": {
+      "base_url": "https://api.groq.com/openai/v1",
+      "api_key_env": "GROQ_API_KEY",
+      "timeout_seconds": 12.0,
+      "max_retries": 1
+    },
+    "google_ai_studio": {
+      "base_url": "https://generativelanguage.googleapis.com/v1beta",
+      "api_key_env": "GEMINI_API_KEY",
+      "timeout_seconds": 15.0,
+      "max_retries": 1
+    }
+  },
+  "models": {
+    "openai/gpt-oss-20b": {
+      "provider": "groq",
+      "tier": "tier_1_small",
+      "role": "fast_chat",
+      "input_per_1m_usd": 0.10,
+      "output_per_1m_usd": 0.50,
+      "timeout_seconds": 10.0,
+      "failover_model": "gemini-3.5-flash-lite"
+    },
+    "qwen/qwen3.8-27b": {
+      "provider": "groq",
+      "tier": "tier_2_mid",
+      "role": "balanced_reasoning",
+      "input_per_1m_usd": 0.25,
+      "output_per_1m_usd": 0.75,
+      "timeout_seconds": 15.0,
+      "failover_model": "gemini-3.8-flash"
+    },
+    "openai/gpt-oss-120b": {
+      "provider": "groq",
+      "tier": "tier_3_frontier",
+      "role": "frontier_reasoning",
+      "input_per_1m_usd": 0.60,
+      "output_per_1m_usd": 1.80,
+      "timeout_seconds": 25.0,
+      "failover_model": "gemini-3.8-flash"
+    },
+    "whisper-large-v3-turbo": {
+      "provider": "groq",
+      "tier": "multimodal_audio",
+      "role": "audio_transcription",
+      "input_per_1m_usd": 0.04,
+      "output_per_1m_usd": 0.00,
+      "timeout_seconds": 15.0,
+      "failover_model": "gemini-3.8-flash"
+    },
+    "gemini-3.5-flash-lite": {
+      "provider": "google_ai_studio",
+      "tier": "tier_1_small_failover",
+      "role": "fast_chat_failover",
+      "input_per_1m_usd": 0.075,
+      "output_per_1m_usd": 0.30,
+      "timeout_seconds": 12.0,
+      "failover_model": "openai/gpt-oss-20b"
+    },
+    "gemini-3.8-flash": {
+      "provider": "google_ai_studio",
+      "tier": "tier_2_3_failover_vision",
+      "role": "vision_and_reasoning",
+      "input_per_1m_usd": 0.15,
+      "output_per_1m_usd": 0.60,
+      "timeout_seconds": 20.0,
+      "failover_model": "qwen/qwen3.8-27b"
+    }
+  },
+  "tier_routing": {
+    "tier_1_small": "openai/gpt-oss-20b",
+    "tier_2_mid": "qwen/qwen3.8-27b",
+    "tier_3_frontier": "openai/gpt-oss-120b",
+    "audio": "whisper-large-v3-turbo",
+    "vision": "gemini-3.8-flash"
+  },
+  "presets": {
+    "edge_low_latency": {
+      "lambda": 0.35,
+      "target_latency_ms": 500,
+      "initial_tier": "tier_1_small",
+      "enable_verifier": false
+    },
+    "balanced": {
+      "lambda": 0.65,
+      "target_latency_ms": 1200,
+      "initial_tier": "tier_2_mid",
+      "enable_verifier": false
+    },
+    "high_assurance": {
+      "lambda": 1.0,
+      "target_latency_ms": 2500,
+      "initial_tier": "tier_3_frontier",
+      "enable_verifier": true
+    }
+  },
+  "router": {
+    "pre_router_budget_ms": 15.0,
+    "guard_budget_ms": 2.0,
+    "onnx_model_path": "backend/models/router_model.onnx",
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "semantic_threshold": 0.52,
+    "onnx_confidence_threshold": 0.65
+  },
+  "cache": {
+    "sqlite_path": "backend/data/traces.db",
+    "semantic_similarity_threshold": 0.88,
+    "ttl_seconds": 86400
+  },
+  "dataset": {
+    "seed": 20261203,
+    "corpus_path": "backend/data/corpus.jsonl",
+    "calibration_path": "eval/calibration.jsonl",
+    "test_path": "eval/test.jsonl",
+    "calibration_per_domain": 10,
+    "test_per_domain": 30,
+    "domains": [
+      "factual_qa",
+      "rag_multihop",
+      "math_symbolic",
+      "multimodal_high_risk"
+    ]
+  }
+}
