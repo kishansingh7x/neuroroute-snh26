@@ -1,0 +1,57 @@
+filters:
+  and:
+    - file.inFolder("docs")
+    - file.ext == "md"
+formulas:
+  status_badge: if(status == "done", "✅ done", if(status == "in_progress", "🔄 in_progress", if(status == "blocked", "⛔ blocked", "⏳ pending")))
+  has_gate: if(gate, "✅ defined", "⚠️ missing")
+  days_since_update: if(updated, (today() - date(updated)).days, "")
+properties:
+  note.title:
+    displayName: Deliverable
+  note.phase:
+    displayName: Phase
+  note.status:
+    displayName: Status
+  formula.status_badge:
+    displayName: State
+  note.gate:
+    displayName: Verification Gate
+  formula.has_gate:
+    displayName: Gate Spec
+  note.updated:
+    displayName: Updated
+  formula.days_since_update:
+    displayName: Age (Days)
+views:
+  - type: table
+    name: Deliverables & Gates
+    order:
+      - file.name
+      - title
+      - phase
+      - formula.status_badge
+      - gate
+      - formula.has_gate
+      - updated
+      - formula.days_since_update
+    sort:
+      - property: phase
+        direction: ASC
+      - property: file.name
+        direction: ASC
+  - type: kanban
+    name: Phase Status Board
+    groupBy:
+      property: status
+      direction: ASC
+    groupOrder:
+      - pending
+      - in_progress
+      - blocked
+      - done
+    order:
+      - file.name
+      - title
+      - phase
+      - gate
