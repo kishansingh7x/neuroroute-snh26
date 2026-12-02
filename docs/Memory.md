@@ -8,7 +8,7 @@ tags:
   - memory
   - telemetry
   - verification
-phase: Phase 1
+phase: Phase 2
 status: done
 updated: 2026-12-03
 ---
@@ -76,3 +76,43 @@ Observed results (`7 passed in 3.50s`):
 - Gateway, Cache & Telemetry: `backend/app/gateway/providers.py`, `backend/app/gateway/cache.py`, `backend/app/telemetry/otel.py`
 - Zero-LLM Pre-Router: `backend/app/router/guards.py`, `backend/app/router/semantic.py`, `backend/app/router/onnx_clf.py`
 - Verification Suite: `backend/tests/test_phase1.py`
+
+---
+
+## Phase 2 — 6-Component DAG, 3-Provider Failover, CRAG, SymPy Sandbox & Bandit (`2026-12-03`)
+
+> [!success] Gate Status: PASS
+> All 13 pytest tests (`7` Phase 1 + `6` Phase 2) passed in `7.63s` (`pytest` on Python `3.13.6` in `.venv`), verifying the 3-provider gateway (Groq + Google AI Studio + NVIDIA NIM, zero Cerebras), Groq 8K TPM token-bucket pacer, embedded Qdrant CRAG grading, zero-`eval()` AST+SymPy sandbox, LinUCB SQLite bandit, and end-to-end `POST /v1/infer` SSE & JSON across all 4 query domains with `max_hops <= 2`.
+
+### 1. 3-Provider Gateway & Token-Bucket TPM Pacer
+
+- **Providers Configured in `backend/config.json`:** `groq` (`https://api.groq.com/openai/v1`, `tpm_limit: 8000`, `tpm_burst: 8000`, `tpm_enabled: true`), `google_ai_studio` (`https://generativelanguage.googleapis.com/v1beta`), and `nvidia_nim` (`https://integrate.api.nvidia.com/v1` via `NVIDIA_API_KEY`).
+- **Universal Failover Verified:** Groq `429` and `ReadTimeout` route to `deepseek-ai/deepseek-v4.1-flash` (`nvidia_nim`); Gemini Vision `429` routes to `nvidia/nemotron-3.5-super-vl-120b-a12b` (`nvidia_nim`); HTTP `503` compatibility path verified in Phase 1 suite.
+- **TPM Pacer Verified:** `TokenBucketLimiter` deterministically computes exact virtual-debt wait (`6000 + 4000` tokens against `8000` TPM capacity triggers `15.0s` pacing sleep).
+
+### 2. Sandboxed SymPy / AST Evaluator & Embedded Qdrant CRAG
+
+- **SymPy Sandbox (`backend/app/dag/math_tool.py`):** Verified `0` raw `eval()`, `exec()`, or `sympify()` calls; `10/10` exact matches across `eval/calibration.jsonl` `math_symbolic` queries (`64`, `1/2`, `480`, `210`, `8*x**3 - 36*x**2 + 54*x - 27`, `-5`, `3`, `120`, `272`, `385`) and `exit_code=2` rejection on unsafe payloads (`__import__`, `__class__.__mro__`, `eval(...)`, `2**99999`).
+- **Embedded Qdrant CRAG (`backend/app/dag/crag.py`):** Indexed `30` documents from `backend/data/corpus.jsonl` into embedded persistent Qdrant (`backend/data/qdrant_db`, `neuroroute_corpus`, dense `BAAI/bge-small-en-v1.5` + sparse BM25 RRF fusion) and verified `Correct` (`0.7221`, `doc_01`/`doc_02`), `Ambiguous` (`0.7103`, `doc_16`/`doc_15`), and `Incorrect` (`0.2907`) grading.
+
+### 3. Pytest Verification Output (Phase 1 + Phase 2)
+
+Command executed after final code edit:
+```powershell
+.\.venv\Scripts\python.exe -m pytest -v -o cache_dir=.venv/.pytest_cache backend/tests/test_phase1.py backend/tests/test_phase2.py
+```
+
+Observed results (`13 passed in 7.63s`):
+- `backend/tests/test_phase1.py` (`7/7 PASSED`)
+- `test_three_provider_config_and_zero_cerebras` — `PASSED`
+- `test_groq_and_gemini_nvidia_nim_failover_and_tpm_pacer` — `PASSED`
+- `test_sympy_sandbox_safety_and_correctness` — `PASSED`
+- `test_crag_embedded_qdrant_grading` — `PASSED`
+- `test_bandit_linucb_persistence_and_updates` — `PASSED`
+- `test_end_to_end_fastapi_sse_and_json_across_all_4_domains` — `PASSED` (`GET /v1/health`, `GET /v1/metrics`, `POST /v1/infer` SSE + JSON across `factual_qa`, `rag_multihop`, `math_symbolic`, `multimodal_high_risk` vision+audio, `cache_hit`, `high_assurance` verifier, and bounded `hops_used <= 2` gate escalation)
+
+### 4. Implemented Phase 2 Artifacts
+
+- Gateway & Config: `backend/config.json`, `backend/app/config.py`, `backend/app/gateway/providers.py`
+- 6-Component DAG & Bandit: `backend/app/dag/crag.py`, `backend/app/dag/math_tool.py`, `backend/app/dag/multimodal.py`, `backend/app/dag/verifier.py`, `backend/app/dag/gate.py`, `backend/app/router/bandit.py`, `backend/app/dag/executor.py`
+- FastAPI API & Tests: `backend/app/main.py`, `backend/tests/test_phase2.py`

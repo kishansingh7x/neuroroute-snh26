@@ -9,13 +9,28 @@
       "base_url": "https://api.groq.com/openai/v1",
       "api_key_env": "GROQ_API_KEY",
       "timeout_seconds": 12.0,
-      "max_retries": 1
+      "max_retries": 1,
+      "tpm_limit": 8000,
+      "tpm_burst": 8000,
+      "tpm_enabled": true
     },
     "google_ai_studio": {
       "base_url": "https://generativelanguage.googleapis.com/v1beta",
       "api_key_env": "GEMINI_API_KEY",
       "timeout_seconds": 15.0,
-      "max_retries": 1
+      "max_retries": 1,
+      "tpm_limit": null,
+      "tpm_burst": null,
+      "tpm_enabled": false
+    },
+    "nvidia_nim": {
+      "base_url": "https://integrate.api.nvidia.com/v1",
+      "api_key_env": "NVIDIA_API_KEY",
+      "timeout_seconds": 25.0,
+      "max_retries": 1,
+      "tpm_limit": null,
+      "tpm_burst": null,
+      "tpm_enabled": false
     }
   },
   "models": {
@@ -26,7 +41,8 @@
       "input_per_1m_usd": 0.10,
       "output_per_1m_usd": 0.50,
       "timeout_seconds": 10.0,
-      "failover_model": "gemini-3.5-flash-lite"
+      "failover_model": "gemini-3.5-flash-lite",
+      "rate_limit_failover_model": "deepseek-ai/deepseek-v4.1-flash"
     },
     "qwen/qwen3.8-27b": {
       "provider": "groq",
@@ -35,7 +51,8 @@
       "input_per_1m_usd": 0.25,
       "output_per_1m_usd": 0.75,
       "timeout_seconds": 15.0,
-      "failover_model": "gemini-3.8-flash"
+      "failover_model": "gemini-3.8-flash",
+      "rate_limit_failover_model": "deepseek-ai/deepseek-v4.1-flash"
     },
     "openai/gpt-oss-120b": {
       "provider": "groq",
@@ -44,7 +61,8 @@
       "input_per_1m_usd": 0.60,
       "output_per_1m_usd": 1.80,
       "timeout_seconds": 25.0,
-      "failover_model": "gemini-3.8-flash"
+      "failover_model": "gemini-3.8-flash",
+      "rate_limit_failover_model": "deepseek-ai/deepseek-v4.1-flash"
     },
     "whisper-large-v3-turbo": {
       "provider": "groq",
@@ -53,7 +71,8 @@
       "input_per_1m_usd": 0.04,
       "output_per_1m_usd": 0.00,
       "timeout_seconds": 15.0,
-      "failover_model": "gemini-3.8-flash"
+      "failover_model": "gemini-3.8-flash",
+      "rate_limit_failover_model": "gemini-3.8-flash"
     },
     "gemini-3.5-flash-lite": {
       "provider": "google_ai_studio",
@@ -62,7 +81,8 @@
       "input_per_1m_usd": 0.075,
       "output_per_1m_usd": 0.30,
       "timeout_seconds": 12.0,
-      "failover_model": "openai/gpt-oss-20b"
+      "failover_model": "openai/gpt-oss-20b",
+      "rate_limit_failover_model": "deepseek-ai/deepseek-v4.1-flash"
     },
     "gemini-3.8-flash": {
       "provider": "google_ai_studio",
@@ -71,7 +91,28 @@
       "input_per_1m_usd": 0.15,
       "output_per_1m_usd": 0.60,
       "timeout_seconds": 20.0,
-      "failover_model": "qwen/qwen3.8-27b"
+      "failover_model": "qwen/qwen3.8-27b",
+      "rate_limit_failover_model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    },
+    "deepseek-ai/deepseek-v4.1-flash": {
+      "provider": "nvidia_nim",
+      "tier": "nim_text_failover",
+      "role": "universal_text_failover",
+      "input_per_1m_usd": 0.14,
+      "output_per_1m_usd": 0.42,
+      "timeout_seconds": 20.0,
+      "failover_model": null,
+      "rate_limit_failover_model": null
+    },
+    "nvidia/nemotron-3.5-super-vl-120b-a12b": {
+      "provider": "nvidia_nim",
+      "tier": "nim_vision_failover",
+      "role": "universal_vision_failover",
+      "input_per_1m_usd": 0.35,
+      "output_per_1m_usd": 0.90,
+      "timeout_seconds": 25.0,
+      "failover_model": null,
+      "rate_limit_failover_model": null
     }
   },
   "tier_routing": {
@@ -79,7 +120,9 @@
     "tier_2_mid": "qwen/qwen3.8-27b",
     "tier_3_frontier": "openai/gpt-oss-120b",
     "audio": "whisper-large-v3-turbo",
-    "vision": "gemini-3.8-flash"
+    "vision": "gemini-3.8-flash",
+    "nim_text_failover": "deepseek-ai/deepseek-v4.1-flash",
+    "nim_vision_failover": "nvidia/nemotron-3.5-super-vl-120b-a12b"
   },
   "presets": {
     "edge_low_latency": {
@@ -113,6 +156,27 @@
     "sqlite_path": "backend/data/traces.db",
     "semantic_similarity_threshold": 0.88,
     "ttl_seconds": 86400
+  },
+  "rag": {
+    "qdrant_path": "backend/data/qdrant_db",
+    "collection_name": "neuroroute_corpus",
+    "top_k": 4,
+    "rrf_k": 60,
+    "correct_threshold": 0.72,
+    "ambiguous_threshold": 0.45
+  },
+  "bandit": {
+    "alpha": 0.35,
+    "cost_ceiling_usd": 0.005,
+    "arms": [
+      "tier_1_small",
+      "tier_2_mid",
+      "tier_3_frontier"
+    ]
+  },
+  "gate": {
+    "min_router_margin": 0.12,
+    "min_answer_chars": 1
   },
   "dataset": {
     "seed": 20261203,

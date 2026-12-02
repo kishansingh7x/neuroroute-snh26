@@ -27,6 +27,9 @@ class ProviderConfig(BaseModel):
     api_key_env: str
     timeout_seconds: float = Field(gt=0)
     max_retries: int = Field(ge=0, default=1)
+    tpm_limit: int | None = Field(default=None, gt=0)
+    tpm_burst: int | None = Field(default=None, gt=0)
+    tpm_enabled: bool = False
 
     def resolve_api_key(self) -> str:
         """Read provider API key from environment without hardcoding."""
@@ -41,6 +44,7 @@ class ModelConfig(BaseModel):
     output_per_1m_usd: float = Field(ge=0)
     timeout_seconds: float = Field(gt=0)
     failover_model: str | None = None
+    rate_limit_failover_model: str | None = None
 
     def compute_cost_usd(self, input_tokens: int, output_tokens: int) -> float:
         """Compute exact USD cost from configured per-1M-token pricing."""
@@ -75,6 +79,26 @@ class CacheConfig(BaseModel):
     ttl_seconds: int = Field(gt=0)
 
 
+class RagConfig(BaseModel):
+    qdrant_path: str
+    collection_name: str
+    top_k: int = Field(ge=1, default=4)
+    rrf_k: int = Field(ge=1, default=60)
+    correct_threshold: float = Field(ge=0.0, le=1.0)
+    ambiguous_threshold: float = Field(ge=0.0, le=1.0)
+
+
+class BanditConfig(BaseModel):
+    alpha: float = Field(gt=0.0)
+    cost_ceiling_usd: float = Field(gt=0.0)
+    arms: list[str]
+
+
+class GateConfig(BaseModel):
+    min_router_margin: float = Field(ge=0.0, le=1.0)
+    min_answer_chars: int = Field(ge=1)
+
+
 class DatasetConfig(BaseModel):
     seed: int
     corpus_path: str
@@ -96,6 +120,9 @@ class AppConfig(BaseModel):
     presets: dict[PresetName, PresetConfig]
     router: RouterConfig
     cache: CacheConfig
+    rag: RagConfig
+    bandit: BanditConfig
+    gate: GateConfig
     dataset: DatasetConfig
 
     @field_validator("models")
@@ -104,6 +131,10 @@ class AppConfig(BaseModel):
         for name, cfg in models.items():
             if cfg.failover_model and cfg.failover_model not in models:
                 raise ValueError(f"Model {name!r} references unknown failover_model {cfg.failover_model!r}")
+            if cfg.rate_limit_failover_model and cfg.rate_limit_failover_model not in models:
+                raise ValueError(
+                    f"Model {name!r} references unknown rate_limit_failover_model {cfg.rate_limit_failover_model!r}"
+                )
         return models
 
     def resolve_path(self, relative_or_abs: str) -> Path:

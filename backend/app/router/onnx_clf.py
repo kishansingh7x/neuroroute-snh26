@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import time
 from dataclasses import dataclass
@@ -9,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort
+from tokenizers import Tokenizer
 
 from backend.app.config import AppConfig, get_config
 from backend.app.router.guards import GuardDecision, evaluate_guards
@@ -18,16 +20,24 @@ from backend.app.schemas import MediaAttachment, RouterSource
 
 _DOMAIN_TO_COMPLEXITY = {
     "factual_qa": 0.18,
+    "fast_chat": 0.18,
     "math_symbolic": 0.45,
+    "symbolic_math": 0.45,
     "rag_multihop": 0.65,
+    "rag_doc": 0.65,
     "multimodal_high_risk": 0.90,
+    "multimodal_reasoning": 0.90,
 }
 
 _DOMAIN_TO_RECOMMENDED_NODE = {
     "factual_qa": "tier_1_small",
+    "fast_chat": "tier_1_small",
     "math_symbolic": "math_tool",
+    "symbolic_math": "math_tool",
     "rag_multihop": "crag_rag",
+    "rag_doc": "crag_rag",
     "multimodal_high_risk": "tier_3_frontier",
+    "multimodal_reasoning": "tier_3_frontier",
 }
 
 
@@ -53,24 +63,43 @@ def _softmax(logits: np.ndarray) -> np.ndarray:
 
 
 class OnnxComplexityClassifier:
-    """CPU ONNX Runtime classifier (<8 ms) that degrades cleanly if router_model.onnx is absent."""
+    """CPU ONNX Runtime classifier (<15 ms) that degrades cleanly if router_model.onnx is absent."""
 
     def __init__(self, config: AppConfig | None = None, model_path: str | Path | None = None) -> None:
         self.config = config or get_config()
         resolved = Path(model_path) if model_path else self.config.resolve_path(self.config.router.onnx_model_path)
         self.model_path = resolved
         self.session: ort.InferenceSession | None = None
+        self.tokenizer: Tokenizer | None = None
+        self._input_names: list[str] = []
+        self.expects_text = False
         self.available = False
         self.labels = list(self.config.dataset.domains)
         self._load_if_present()
 
+    def _load_labels(self) -> list[str]:
+        label_map_path = self.model_path.parent / "label_map.json"
+        if not label_map_path.exists():
+            return list(self.config.dataset.domains)
+        data = json.loads(label_map_path.read_text(encoding="utf-8"))
+        id2label = data.get("id2label")
+        if isinstance(id2label, dict) and id2label:
+            return [label for _, label in sorted(((int(k), str(v)) for k, v in id2label.items()), key=lambda item: item[0])]
+        label2id = data.get("label2id")
+        if isinstance(label2id, dict) and label2id:
+            return [label for label, _ in sorted(((str(k), int(v)) for k, v in label2id.items()), key=lambda item: item[1])]
+        return list(self.config.dataset.domains)
+
     def _load_if_present(self) -> None:
         if not self.model_path.exists():
             self.session = None
+            self.tokenizer = None
+            self._input_names = []
+            self.expects_text = False
             self.available = False
             return
         opts = ort.SessionOptions()
-        opts.intra_op_num_threads = 2
+        opts.intra_op_num_threads = 0
         opts.inter_op_num_threads = 1
         opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         self.session = ort.InferenceSession(
@@ -78,16 +107,46 @@ class OnnxComplexityClassifier:
             sess_options=opts,
             providers=["CPUExecutionProvider"],
         )
+        self._input_names = [inp.name for inp in self.session.get_inputs()]
+        self.expects_text = "input_ids" in self._input_names and "attention_mask" in self._input_names
+        if self.expects_text:
+            tokenizer_path = self.model_path.parent / "tokenizer.json"
+            if not tokenizer_path.exists():
+                self.session = None
+                self.tokenizer = None
+                self.expects_text = False
+                self.available = False
+                return
+            tok = Tokenizer.from_file(str(tokenizer_path))
+            tok.enable_truncation(max_length=128)
+            self.tokenizer = tok
+            self.labels = self._load_labels()
         self.available = True
 
-    def predict(self, embedding: list[float]) -> tuple[str, float, float, float]:
-        """Run ONNX CPU inference on a 384-d embedding vector. Returns (domain, conf, margin, ms)."""
+    def predict(self, inputs: str | list[float]) -> tuple[str, float, float, float]:
+        """Run ONNX CPU inference on raw text or an embedding vector. Returns (domain, conf, margin, ms)."""
         if not self.available or self.session is None:
             raise RuntimeError(f"ONNX model not available at {self.model_path}")
         t0 = time.perf_counter()
-        input_name = self.session.get_inputs()[0].name
-        arr = np.asarray([embedding], dtype=np.float32)
-        outputs = self.session.run(None, {input_name: arr})
+        if self.expects_text:
+            if not isinstance(inputs, str):
+                raise TypeError("Transformer ONNX model requires a raw query string")
+            if self.tokenizer is None:
+                raise RuntimeError(f"Tokenizer not loaded for {self.model_path}")
+            encoded = self.tokenizer.encode(inputs)
+            feed: dict[str, np.ndarray] = {
+                "input_ids": np.asarray([encoded.ids], dtype=np.int64),
+                "attention_mask": np.asarray([encoded.attention_mask], dtype=np.int64),
+            }
+            if "token_type_ids" in self._input_names:
+                feed["token_type_ids"] = np.zeros_like(feed["input_ids"], dtype=np.int64)
+            outputs = self.session.run(None, feed)
+        else:
+            if isinstance(inputs, str):
+                raise TypeError("Embedding ONNX model requires a float embedding vector")
+            arr = np.asarray([inputs], dtype=np.float32)
+            outputs = self.session.run(None, {self._input_names[0]: arr})
+
         probs = _softmax(np.asarray(outputs[0][0], dtype=np.float32))
         order = np.argsort(probs)[::-1]
         top_idx = int(order[0])
@@ -95,7 +154,7 @@ class OnnxComplexityClassifier:
         top_conf = float(probs[top_idx])
         second_conf = float(probs[second_idx]) if len(order) > 1 else 0.0
         margin = max(0.0, round(top_conf - second_conf, 4))
-        domain = self.labels[top_idx] if top_idx < len(self.labels) else "factual_qa"
+        domain = self.labels[top_idx] if top_idx < len(self.labels) else self.labels[0]
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
         return domain, round(top_conf, 4), margin, latency_ms
 
@@ -115,6 +174,8 @@ class ZeroLLMPreRouter:
 
     def warmup(self) -> None:
         self.semantic.warmup()
+        if self.onnx.available and self.onnx.expects_text:
+            self.onnx.predict("warmup")
 
     def route(self, query: str, media: MediaAttachment | None = None) -> PreRouterDecision:
         t0 = time.perf_counter()
@@ -136,8 +197,11 @@ class ZeroLLMPreRouter:
             )
 
         if self.onnx.available:
-            emb = self.semantic.encoder([query])[0]
-            domain, conf, margin, onnx_ms = self.onnx.predict(emb)
+            if self.onnx.expects_text:
+                domain, conf, margin, onnx_ms = self.onnx.predict(query)
+            else:
+                emb = self.semantic.encoder([query])[0]
+                domain, conf, margin, onnx_ms = self.onnx.predict(emb)
             if conf >= self.config.router.onnx_confidence_threshold:
                 total_ms = round((time.perf_counter() - t0) * 1000.0, 3)
                 return PreRouterDecision(

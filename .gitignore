@@ -11,3 +11,5 @@ AGENTS.md
 skills-lock.json
 
 docs/.obsidian/
+
+backend/data/qdrant_db/

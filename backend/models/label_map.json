@@ -1,0 +1,14 @@
+{
+  "id2label": {
+    "0": "fast_chat",
+    "1": "rag_doc",
+    "2": "symbolic_math",
+    "3": "multimodal_reasoning"
+  },
+  "label2id": {
+    "fast_chat": 0,
+    "rag_doc": 1,
+    "symbolic_math": 2,
+    "multimodal_reasoning": 3
+  }
+}
