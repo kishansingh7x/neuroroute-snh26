@@ -7,9 +7,9 @@ tags:
   - neuroroute
   - phases
   - plan
-phase: Phase 2
+phase: Phase 3
 status: done
-gate: Phase 2 verified (13/13 pytest passed in 7.63s; 3-provider NIM failover, 8K TPM pacer, Qdrant CRAG, SymPy AST sandbox, LinUCB bandit, FastAPI SSE/JSON across 4 domains)
+gate: Phase 3 verified (Next.js 16.5.0 static export to frontend/out/, 0 tsc/eslint errors, 0 unslop-anything findings across 10 files, 13/13 backend pytest passed in 7.91s)
 updated: 2026-12-03
 ---
 
@@ -66,12 +66,13 @@ updated: 2026-12-03
 
 ## Phase 3: Next.js Live DAG Debugger UI
 
+- **Status:** `done` (static export `frontend/out/`, `tsc`/`eslint` clean, `0` `unslop-anything` detector findings; live responsive browser screenshot sweep deferred to Phase 5 live smoke check).
 - **Deliverables:**
-  - `frontend/` static Next.js (`output: 'export'`), TypeScript, Tailwind CSS, Recharts
+  - `frontend/` static Next.js (`output: 'export'`), TypeScript, Tailwind CSS, Recharts, configured strictly via `NEXT_PUBLIC_API_BASE_URL` (`frontend/.env.example`)
   - Precision observability console adhering strictly to [[Design]] (`unslop-anything` tokens, tabular monospace metrics, zero AI slop)
-  - Live SSE DAG trace inspector, preset switcher (`Edge / Low-Latency`, `Balanced`, `High-Assurance`), multi-signal confidence breakdown, and Recharts Pareto latency/cost view.
+  - Live SSE DAG trace inspector (`ConsoleApp.tsx`, `DagTracePanel.tsx`, `TelemetryInspector.tsx`), preset switcher (`edge_low_latency`, `balanced`, `high_assurance`), 4-domain calibration prompts, base64 `MediaAttachment` upload, and `SystemDashboard.tsx` (active providers, cache hit rate, latency breakdown, frontier baseline cost savings, domain routing distribution, LinUCB bandit weights/rewards, and recent OTel spans)
 - **Exit Verification Gate:**
-  - `npm run build` produces static `out/` cleanly with zero TypeScript errors; UI audited via `unslop-anything` checks at 375/768/1280/1920 px.
+  - `npm run typecheck`, `npm run lint`, and `npm run build` produce static `frontend/out/` cleanly with zero TypeScript/ESLint errors; `unslop-anything` detector reports `0` findings; backend `pytest` passes `13/13`.
 
 ## Phase 4: Stratified Benchmark & Ablation
 

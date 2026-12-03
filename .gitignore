@@ -2,7 +2,9 @@
 node_modules/
 __pycache__/
 .next/
+frontend/out/
 .env
+.env*.local
 backend/data/traces.db
 docs/.obsidian/workspace.json
 .agents/

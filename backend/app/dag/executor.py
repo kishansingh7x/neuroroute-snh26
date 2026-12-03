@@ -135,6 +135,11 @@ class DagExecutor:
                 cost_usd=0.0,
                 cache_hit=True,
                 provider_failover=False,
+                extra_attributes={
+                    "neuroroute.preset": request.preset,
+                    "neuroroute.domain": pre.domain,
+                    "neuroroute.pre_router_ms": pre.pre_router_ms,
+                },
             )
             for delta in _chunk_text(cached_resp.answer):
                 yield format_sse_event("token_delta", TokenDeltaEvent(trace_id=trace_id, delta=delta))
@@ -159,6 +164,9 @@ class DagExecutor:
                 complexity_score=pre.complexity_score,
                 bandit_arm=bandit_sel.arm,
                 preset=request.preset,
+                domain=pre.domain,
+                confidence=pre.confidence,
+                margin=pre.margin,
             ),
         )
 
@@ -675,6 +683,7 @@ class DagExecutor:
                 "neuroroute.domain": pre.domain,
                 "neuroroute.hops_used": hop,
                 "neuroroute.bandit_arm": bandit_sel.arm,
+                "neuroroute.pre_router_ms": pre.pre_router_ms,
             },
         )
         quality_reward = 1.0 if gate_eval.passed else (0.55 if crag_grade == "Ambiguous" else 0.1)

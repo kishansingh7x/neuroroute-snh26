@@ -8,7 +8,7 @@ tags:
   - memory
   - telemetry
   - verification
-phase: Phase 2
+phase: Phase 3
 status: done
 updated: 2026-12-03
 ---
@@ -116,3 +116,49 @@ Observed results (`13 passed in 7.63s`):
 - Gateway & Config: `backend/config.json`, `backend/app/config.py`, `backend/app/gateway/providers.py`
 - 6-Component DAG & Bandit: `backend/app/dag/crag.py`, `backend/app/dag/math_tool.py`, `backend/app/dag/multimodal.py`, `backend/app/dag/verifier.py`, `backend/app/dag/gate.py`, `backend/app/router/bandit.py`, `backend/app/dag/executor.py`
 - FastAPI API & Tests: `backend/app/main.py`, `backend/tests/test_phase2.py`
+
+---
+
+## Phase 3 — Next.js Live DAG Observability Console & LinUCB Telemetry Dashboard (`2026-12-03`)
+
+> [!success] Gate Status: PASS
+> Static Next.js (`16.5.0`, App Router, `output: 'export'`, TypeScript `5.8`, Tailwind CSS `4.3.5`, Recharts `3.11.3`) built cleanly into `frontend/out/` with `0` TypeScript errors, `0` ESLint errors/warnings, `0` `unslop-anything` static detector findings across `10` scanned files, `0` hardcoded URLs/ports in `frontend/src/`, and `13/13` backend pytest tests passing (`7.91s`) with enriched telemetry contracts.
+
+### 1. Environment Configuration & Zero-Hardcoding Verification
+
+- **`frontend/.env.example`:** Sets `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000` (with `frontend/.env.local` gitignored via `.gitignore`).
+- **Source Scan:** `Select-String` over `frontend/src` and `frontend/next.config.ts` confirmed `0` matches for `localhost`, `8000`, `eval(`, or `exec(`. `frontend/src/lib/config.ts` resolves endpoints exclusively from `NEXT_PUBLIC_API_BASE_URL` (with `NEXT_PUBLIC_API_URL` fallback).
+
+### 2. Implemented Frontend & Additive Backend Contracts
+
+- **Query & SSE Execution Trace Console (`frontend/src/components/ConsoleApp.tsx`, `DagTracePanel.tsx`, `TelemetryInspector.tsx`, `frontend/src/lib/sse.ts`):**
+  - Preset segmented control (`edge_low_latency`, `balanced`, `high_assurance`), 4-domain calibration quick-fill prompts (`factual_qa`, `multi_hop_rag`, `math_symbolic`, `multimodal_high_risk`), and optional base64 `MediaAttachment` upload (`image/png`, `image/jpeg`, `audio/wav`, `audio/mpeg`).
+  - Incremental `POST /v1/infer` (`stream: true`) SSE parser rendering live `route_decision` (`router_source`, `domain`, `complexity_score`, `confidence`, `margin`, `pre_router_ms`, `bandit_arm`), DAG node state transitions (`math_tool`, `crag_rag`, `multimodal_vision`, `multimodal_audio`, `tier_1_small`, `tier_2_mid`, `tier_3_frontier`, `verifier`), `gate_check` signals, `token_delta` streaming, and `final_result` OTel telemetry ledger.
+- **System Telemetry & LinUCB Bandit Dashboard (`frontend/src/components/SystemDashboard.tsx`):**
+  - Polls `GET /v1/health` and `GET /v1/metrics` every `5000 ms` to render active providers (`groq`, `google_ai_studio`, `nvidia_nim`), semantic cache hit rate, pre-router vs. total latency breakdown, USD cost savings vs. `tier_3_frontier` baseline, domain routing distribution (Recharts), live LinUCB arm pulls/rewards/6-dim `theta` weights, and recent `traces.db` OTel spans.
+- **Additive Backend Telemetry Enrichment:** Updated `backend/app/schemas.py` (`RouteDecisionEvent` optional `domain`, `confidence`, `margin`), `backend/app/dag/executor.py` (`neuroroute.pre_router_ms` span attribute), `backend/app/router/bandit.py` (`weights` / `total_reward` in `get_stats()`), and `backend/app/main.py` (`/v1/metrics` `avg_pre_router_ms`, `domain_distribution`, `frontier_baseline_cost_usd`, `cost_savings_pct`, `providers`).
+
+### 3. Build, Lint, Anti-Slop & Backend Verification Output
+
+Commands executed after final code edit:
+```powershell
+.\.venv\Scripts\python.exe -m pytest -v -o cache_dir=.venv/.pytest_cache backend/tests/test_phase1.py backend/tests/test_phase2.py
+Set-Location frontend; npm run typecheck; npm run lint; npm run build
+node .agents/skills/unslop-anything/scripts/detect.js frontend/src --platform web --json
+```
+
+Observed results:
+- **Backend `pytest`:** `13 passed in 7.91s` (`backend/tests/test_phase1.py` + `backend/tests/test_phase2.py`).
+- **`tsc --noEmit`:** Exited `0` (zero TypeScript errors).
+- **`eslint .`:** Exited `0` (zero errors, zero warnings).
+- **`next build` (`output: 'export'`):** Exited `0`; static routes `/` and `/_not-found` emitted to `frontend/out/` (`out/index.html` verified `True`).
+- **`unslop-anything` Detector:** `filesScanned: 10`, `findings: []`, `unreadable: []`, `skipped: []`.
+
+> [!note] Verification Scope Boundary
+> Static build, TypeScript, ESLint, `unslop-anything` code scan, and backend `pytest` integration tests passed after the final edit. Visual headless browser screenshot inspection across `375px`/`768px`/`1280px`/`1920px` against a running Uvicorn + Next.js server was not executed in this step and remains queued for live deployment smoke verification in [[Phases#Phase 5: Production Deployment (AWS EC2 + Cloudflare Pages)|Phase 5]].
+
+### 4. Implemented Phase 3 Artifacts
+
+- Env & Build Config: `.gitignore`, `frontend/.env.example`, `frontend/package.json`, `frontend/next.config.ts`, `frontend/tsconfig.json`, `frontend/postcss.config.mjs`, `frontend/eslint.config.mjs`
+- App & Libraries: `frontend/src/app/layout.tsx`, `frontend/src/app/globals.css`, `frontend/src/app/page.tsx`, `frontend/src/lib/config.ts`, `frontend/src/lib/types.ts`, `frontend/src/lib/sse.ts`
+- Components: `frontend/src/components/ConsoleApp.tsx`, `frontend/src/components/DagTracePanel.tsx`, `frontend/src/components/TelemetryInspector.tsx`, `frontend/src/components/SystemDashboard.tsx`

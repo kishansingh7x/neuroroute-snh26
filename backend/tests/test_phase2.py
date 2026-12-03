@@ -466,6 +466,14 @@ async def test_end_to_end_fastapi_sse_and_json_across_all_4_domains(
                 m_json = m_resp.json()
                 assert m_json["total_requests"] >= 6
                 assert m_json["cache_hits"] >= 1
+                assert m_json["avg_pre_router_ms"] >= 0.0
+                assert m_json["frontier_baseline_cost_usd"] >= m_json["total_cost_usd"]
+                assert set(m_json["providers"]) == {"groq", "google_ai_studio", "nvidia_nim"}
+                assert len(m_json["domain_distribution"]) >= 1
                 assert sum(arm["pulls"] for arm in m_json["bandit_arms"]) >= 4
+                assert all(len(arm["weights"]) == 6 for arm in m_json["bandit_arms"])
+                assert ev1[0][1]["domain"] == "factual_qa"
+                assert ev1[0][1]["confidence"] is not None
+                assert ev1[0][1]["margin"] is not None
         finally:
             services.crag.close()

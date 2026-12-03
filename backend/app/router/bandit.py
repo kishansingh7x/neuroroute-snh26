@@ -204,14 +204,22 @@ class LinUCBBandit:
     def get_stats(self) -> list[dict[str, Any]]:
         with self._lock, self._connect() as conn:
             rows = conn.execute(
-                "SELECT arm, pulls, total_reward, total_cost_usd, updated_at FROM bandit_arms ORDER BY arm ASC"
+                "SELECT arm, a_matrix_json, b_vector_json, pulls, total_reward, total_cost_usd, updated_at FROM bandit_arms ORDER BY arm ASC"
             ).fetchall()
-        return [
-            {
-                "arm": r["arm"],
-                "pulls": int(r["pulls"]),
-                "avg_score": round(float(r["total_reward"]) / int(r["pulls"]), 6) if int(r["pulls"]) > 0 else 0.0,
-                "total_cost_usd": round(float(r["total_cost_usd"]), 8),
-            }
-            for r in rows
-        ]
+        stats: list[dict[str, Any]] = []
+        for r in rows:
+            pulls = int(r["pulls"])
+            A = np.asarray(json.loads(r["a_matrix_json"]), dtype=float)
+            b = np.asarray(json.loads(r["b_vector_json"]), dtype=float)
+            theta = np.linalg.inv(A) @ b
+            stats.append(
+                {
+                    "arm": r["arm"],
+                    "pulls": pulls,
+                    "total_reward": round(float(r["total_reward"]), 6),
+                    "avg_score": round(float(r["total_reward"]) / pulls, 6) if pulls > 0 else 0.0,
+                    "total_cost_usd": round(float(r["total_cost_usd"]), 8),
+                    "weights": [round(float(w), 4) for w in theta.tolist()],
+                }
+            )
+        return stats

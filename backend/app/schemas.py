@@ -75,6 +75,9 @@ class RouteDecisionEvent(BaseModel):
     complexity_score: float = Field(ge=0.0, le=1.0)
     bandit_arm: str
     preset: PresetType
+    domain: str | None = None
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    margin: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
 class NodeStartEvent(BaseModel):

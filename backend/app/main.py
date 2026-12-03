@@ -80,21 +80,51 @@ def create_app(services: DagServices | None = None, config: AppConfig | None = N
                     COALESCE(SUM(CASE WHEN json_extract(attributes_json, '$.cache_hit') = 1 THEN 1 ELSE 0 END), 0) AS cache_hits,
                     COALESCE(SUM(CASE WHEN json_extract(attributes_json, '$.provider_failover') = 1 THEN 1 ELSE 0 END), 0) AS failovers,
                     COALESCE(AVG(latency_ms), 0.0) AS avg_latency_ms,
+                    COALESCE(AVG(CAST(json_extract(attributes_json, '$."neuroroute.pre_router_ms"') AS REAL)), 0.0) AS avg_pre_router_ms,
                     COALESCE(SUM(cost_usd), 0.0) AS total_cost_usd,
                     COALESCE(SUM(input_tokens), 0) AS total_input_tokens,
                     COALESCE(SUM(output_tokens), 0) AS total_output_tokens
                 FROM otel_spans
                 """
             ).fetchone()
+            domain_rows = conn.execute(
+                """
+                SELECT
+                    COALESCE(json_extract(attributes_json, '$."neuroroute.domain"'), 'cached_or_other') AS domain,
+                    COUNT(*) AS cnt
+                FROM otel_spans
+                GROUP BY domain
+                ORDER BY cnt DESC
+                """
+            ).fetchall()
+
+        total_in = int(agg["total_input_tokens"])
+        total_out = int(agg["total_output_tokens"])
+        total_cost = round(float(agg["total_cost_usd"]), 8)
+        frontier_model_id = svc.config.tier_routing["tier_3_frontier"]
+        frontier_baseline_cost = svc.config.models[frontier_model_id].compute_cost_usd(total_in, total_out)
+        cost_savings_usd = round(max(0.0, frontier_baseline_cost - total_cost), 8)
+        cost_savings_pct = (
+            round(((frontier_baseline_cost - total_cost) / frontier_baseline_cost) * 100.0, 2)
+            if frontier_baseline_cost > 0.0
+            else 0.0
+        )
 
         return {
             "total_requests": int(agg["total_requests"]),
             "cache_hits": int(agg["cache_hits"]),
             "failovers": int(agg["failovers"]),
             "avg_latency_ms": round(float(agg["avg_latency_ms"]), 3),
-            "total_cost_usd": round(float(agg["total_cost_usd"]), 8),
-            "total_input_tokens": int(agg["total_input_tokens"]),
-            "total_output_tokens": int(agg["total_output_tokens"]),
+            "avg_pre_router_ms": round(float(agg["avg_pre_router_ms"]), 3),
+            "total_cost_usd": total_cost,
+            "frontier_baseline_cost_usd": frontier_baseline_cost,
+            "frontier_baseline_model": frontier_model_id,
+            "cost_savings_usd": cost_savings_usd,
+            "cost_savings_pct": cost_savings_pct,
+            "total_input_tokens": total_in,
+            "total_output_tokens": total_out,
+            "providers": list(svc.config.providers.keys()),
+            "domain_distribution": {str(r["domain"]): int(r["cnt"]) for r in domain_rows},
             "bandit_arms": svc.bandit.get_stats(),
             "recent_spans": svc.telemetry.fetch_spans(limit=25),
         }
