@@ -1,0 +1,18 @@
+# Pinned runtime dependencies for the production image (deploy/Dockerfile).
+# Versions are the ones the 111-test suite and the 2026-12-06 live benchmark ran on.
+# litellm is not used (litellm==1.82.8 is blacklisted, CVE-2026-42208).
+fastapi==0.165.0
+starlette==1.10.0
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+httpx==0.29.0
+python-dotenv==1.2.4
+onnxruntime==1.32.0
+semantic-router[fastembed]==1.3.1
+qdrant-client[fastembed]==1.20.0
+fastembed==0.9.1
+tokenizers==0.23.3
+numpy==2.5.5
+sympy==1.14.0
+opentelemetry-api==1.45.3
+opentelemetry-sdk==1.45.3

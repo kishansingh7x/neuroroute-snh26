@@ -1,0 +1,15 @@
+.git
+.venv
+.env
+.env.*
+!.env.example
+**/__pycache__
+**/.pytest_cache
+node_modules
+frontend
+docs
+eval/results
+backend/data/qdrant_db
+backend/data/traces.db
+.claude
+.agents

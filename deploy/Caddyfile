@@ -1,0 +1,17 @@
+# HTTPS reverse proxy for the NeuroRoute API. Caddy obtains a Let's Encrypt certificate for
+# NEUROROUTE_DOMAIN automatically (e.g. 13-233-10-20.sslip.io for an EC2 IP, no DNS setup needed).
+{$NEUROROUTE_DOMAIN} {
+	encode {
+		gzip
+		match {
+			not header Content-Type text/event-stream*
+		}
+	}
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy api:8000 {
+		# Stream SSE events (/v1/infer) to the browser as they are produced.
+		flush_interval -1
+	}
+}
