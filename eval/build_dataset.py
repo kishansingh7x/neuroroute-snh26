@@ -19,20 +19,20 @@ def build_corpus_documents() -> list[dict]:
     return [
         {
             "doc_id": "doc_01",
-            "title": "SpectoV DefXV Optical Waveguide Spec",
+            "title": "Lumora-7 Optical Waveguide Spec (synthetic reference device)",
             "domain": "wearable_hardware",
             "text": (
-                "The SpectoV DefXV smart-glasses headset uses a dual-layer diffractive waveguide "
+                "The Lumora-7 smart-glasses headset (a fictional reference device) uses a dual-layer diffractive waveguide "
                 "operating at a peak luminance of 1,450 nits and a 42-degree diagonal field of view. "
                 "Its onboard BLE 5.3 telemetry link limits raw audio packet frames to 18 KB per burst."
             ),
         },
         {
             "doc_id": "doc_02",
-            "title": "DefXV Power & Thermal Envelope",
+            "title": "Lumora-7 Power & Thermal Envelope (synthetic reference device)",
             "domain": "wearable_hardware",
             "text": (
-                "Under continuous voice-and-vision streaming, the DefXV lithium-polymer cell (410 mAh) "
+                "Under continuous voice-and-vision streaming, the Lumora-7 lithium-polymer cell (410 mAh) "
                 "draws 680 mW, yielding 2.2 hours of runtime before thermal throttling engages at 41.5 C. "
                 "To keep total latency under 500 ms on wearable clients, network round-trips must stay below 320 ms."
             ),
@@ -341,8 +341,8 @@ def build_all_queries() -> dict[str, list[dict]]:
     ]
 
     rag_items = [
-        ("What is the SpectoV DefXV peak luminance, and how long can its battery run before thermal throttling?", "1,450 nits and 2.2 hours before throttling at 41.5 C", ["doc_01", "doc_02"]),
-        ("Under continuous streaming on DefXV, what is its power draw and the maximum network round-trip allowed to stay under 500 ms total latency?", "680 mW draw and <320 ms network round-trip", ["doc_01", "doc_02"]),
+        ("What is the Lumora-7 peak luminance, and how long can its battery run before thermal throttling?", "1,450 nits and 2.2 hours before throttling at 41.5 C", ["doc_01", "doc_02"]),
+        ("Under continuous streaming on Lumora-7, what is its power draw and the maximum network round-trip allowed to stay under 500 ms total latency?", "680 mW draw and <320 ms network round-trip", ["doc_01", "doc_02"]),
         ("How does NeuroRoute combine dense and sparse retrieval in Qdrant, and what agreement score marks a CRAG chunk as Correct?", "RRF with k=60 on bge-small-en-v1.5 + BM25; CRAG Correct requires >= 0.72", ["doc_03", "doc_04"]),
         ("What happens in the CRAG pipeline when a retrieved chunk from neuroroute_corpus scores 0.58?", "Graded Ambiguous ([0.45, 0.72)), triggering query reformulation or Tier 2/3 escalation", ["doc_03", "doc_04"]),
         ("When does the Solara-9 LFP battery discharge in peak-shaving mode, and what minimum SoC is reserved for the hospital feeder?", "Load > 750 kW between 17:00 and 21:00; 25% minimum SoC", ["doc_05", "doc_06"]),
@@ -371,7 +371,7 @@ def build_all_queries() -> dict[str, list[dict]]:
         ("To what depth is Nereus-4 rated, and what material ensures passive ascent if the fiber tether breaks?", "4,000 meters; hollow glass-microsphere syntactic foam", ["doc_27", "doc_28"]),
         ("Where are NeuroRoute OTel GenAI spans persisted, and what two keys must match in the semantic cache alongside TTL?", "SQLite backend/data/traces.db; matching domain category and preset within 86,400 s TTL", ["doc_29", "doc_30"]),
         ("Which OTel attributes track model cost and tokens, and what is the semantic cache retention period?", "gen_ai.request.model, input_tokens, output_tokens, cost_usd; 24 hours (86,400 s)", ["doc_29", "doc_30"]),
-        ("How do DefXV waveguide FOV and BLE packet limits constrain wearable audio streaming?", "42-degree diagonal FOV and 18 KB max BLE 5.3 audio frame burst", ["doc_01", "doc_02"]),
+        ("How do Lumora-7 waveguide FOV and BLE packet limits constrain wearable audio streaming?", "42-degree diagonal FOV and 18 KB max BLE 5.3 audio frame burst", ["doc_01", "doc_02"]),
         ("How does RRF fusion interact with the CRAG 0.45 Incorrect boundary in NeuroRoute retrieval?", "RRF (k=60) ranks dense/sparse candidates; chunks scoring < 0.45 are graded Incorrect", ["doc_03", "doc_04"]),
         ("If Solara-9 solar is 900 kW and campus load hits 820 kW at 18:30, which reserve constraint still limits discharge?", "Hospital feeder minimum 25% SoC reserve", ["doc_05", "doc_06"]),
         ("How does Cobalt-TX pair lock-free ingestion with NVMe durability?", "8,192-slot cache-aligned SPSC ring buffer flushed every 250 ms to NVMe WAL with CRC32C", ["doc_07", "doc_08"]),
@@ -416,7 +416,7 @@ def build_all_queries() -> dict[str, list[dict]]:
         ("Find the inverse of the matrix [[1, 2], [3, 7]]", "[[7, -2], [-3, 1]]"),
         ("Calculate 0.15 * 2400 + 0.08 * 1500", "480"),
         ("If a server handles 450 requests per second, how many requests does it process in 12 minutes?", "324000"),
-        ("Compute the variance of the sample dataset [4, 8, 6, 5, 3, 4] (population variance)", "17/6"),
+        ("Compute the variance of the sample dataset [4, 8, 6, 5, 3, 4] (population variance)", "8/3"),
         ("Find the area of a triangle with base 14 cm and height 9 cm", "63"),
         ("Evaluate modular inverse of 3 modulo 11", "4"),
         ("Simplify cos(x)**2 + sin(x)**2 + tan(x)**2", "tan(x)**2 + 1"),

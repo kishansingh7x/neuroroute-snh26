@@ -41,6 +41,15 @@ def _cosine_similarity(a: list[float], b: list[float]) -> float:
     return sum(x * y for x, y in zip(a, b))
 
 
+# Tokens that change the answer even when the rest of the sentence is identical: numbers, identifiers
+# carrying digits ("solara-9", "gpt-oss-120b", "x**2"), and negations.
+_SALIENT_RE = re.compile(r"[a-z0-9_.\-*/^]*\d[a-z0-9_.\-*/^]*|\b(?:not|no|never|without|except)\b")
+
+
+def salient_tokens(text: str) -> frozenset[str]:
+    return frozenset(_SALIENT_RE.findall(text.lower()))
+
+
 @dataclass(slots=True)
 class CacheLookupResult:
     hit_type: str  # "exact_hash" | "semantic"
@@ -135,7 +144,7 @@ class SemanticCache:
             query_vec = embedding if embedding is not None else _hashed_bow_vector(query)
             candidates = conn.execute(
                 """
-                SELECT prompt_hash, embedding_json, response_json
+                SELECT prompt_hash, query_text, embedding_json, response_json
                 FROM cache_entries
                 WHERE category = ? AND preset = ? AND created_at >= ?
                 ORDER BY created_at DESC
@@ -144,9 +153,14 @@ class SemanticCache:
                 (category, preset, min_created),
             ).fetchall()
 
+            query_salient = salient_tokens(query)
             best_sim = -1.0
             best_row: sqlite3.Row | None = None
             for cand in candidates:
+                # A paraphrase may reuse an answer; a different entity, number or negation may not
+                # ("Solara-9" vs "Solara-7" scores 0.97 on surface similarity).
+                if salient_tokens(cand["query_text"]) != query_salient:
+                    continue
                 cand_vec = json.loads(cand["embedding_json"])
                 if len(cand_vec) != len(query_vec):
                     continue

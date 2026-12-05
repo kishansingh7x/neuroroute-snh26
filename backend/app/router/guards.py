@@ -16,9 +16,17 @@ _MATH_KEYWORDS_RE = re.compile(
     r"variance|modulo|taylor\s+series|roots\s+of|sqrt)\b",
     re.IGNORECASE,
 )
-_EQUATION_RE = re.compile(r"[a-zA-Z0-9\)\]]\s*[\+\-\*/\^=<>]+\s*[a-zA-Z0-9\(\[]")
+# An arithmetic/algebraic operator between operands that are numbers, single-letter variables or
+# brackets. Hyphenated words ("Cobalt-TX", "Solara-9") and prose do not match.
+_OPERAND_L = r"(?:\d|(?<![A-Za-z])[a-z](?![A-Za-z])|[\)\]])"
+_OPERAND_R = r"(?:\d|(?<![A-Za-z])[a-z](?![A-Za-z])|[\(\[])"
+_EQUATION_RE = re.compile(rf"{_OPERAND_L}\s*(?:\*\*|[\+\-\*/\^=<>]|<=|>=)\s*{_OPERAND_R}")
 _MATRIX_RE = re.compile(r"\[\s*\[[^\]]+\]\s*(?:,\s*\[[^\]]+\]\s*)+\]")
-_UNSAFE_CODE_RE = re.compile(r"\b(__import__|exec|eval|compile|open|os\.system|subprocess)\b")
+# Code-execution attempts look like code (dunder names, calls, module attributes), not English words:
+# "When does the library open?" or "How do I compile C?" must not be rejected.
+_UNSAFE_CODE_RE = re.compile(
+    r"(__\w+__|\b(?:exec|eval|compile|open|getattr|setattr|globals|locals)\s*\(|\bos\.(?:system|popen)|\bsubprocess\.)"
+)
 _TRIVIAL_GREETING_RE = re.compile(r"^\s*(hi|hello|hey|thanks|thank you|ping|health)\s*[!?.]*\s*$", re.IGNORECASE)
 
 _ALLOWED_AST_NODES = (
@@ -109,8 +117,9 @@ def evaluate_guards(query: str, media: MediaAttachment | None = None) -> GuardDe
             latency_ms=round((time.perf_counter() - t0) * 1000.0, 4),
         )
 
+    # A math keyword alone ("speed limit", "factor in") is not math: require an actual expression.
     if _is_pure_math_ast(query) or _MATRIX_RE.search(query) or (
-        _MATH_KEYWORDS_RE.search(query) and (_EQUATION_RE.search(query) or any(ch.isdigit() for ch in query))
+        _MATH_KEYWORDS_RE.search(query) and _EQUATION_RE.search(query)
     ):
         return GuardDecision(
             matched=True,

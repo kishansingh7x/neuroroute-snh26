@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 import re
+import threading
 import time
 from collections import Counter
 from dataclasses import dataclass
@@ -92,6 +93,8 @@ class HybridCragRetriever:
         self.collection_name = self.config.rag.collection_name
         self.encoder = encoder or FastEmbedEncoder(name=self.config.router.embedding_model)
         self.client = QdrantClient(path=str(self.qdrant_path))
+        # Embedded Qdrant is single-process and not safe for concurrent access from worker threads.
+        self._lock = threading.Lock()
         self._idf: dict[str, float] = {}
         self._corpus_docs: list[dict[str, str]] = []
         self._dense_cache: dict[str, np.ndarray] = {}
@@ -139,12 +142,21 @@ class HybridCragRetriever:
         """Create and populate the embedded Qdrant collection from corpus.jsonl if needed."""
         if not self._corpus_docs:
             return 0
+        # Reuse the persisted index only if it was built from this exact corpus content; a same-size edit
+        # of corpus.jsonl must not keep serving the old text.
+        fingerprint = hashlib.sha256(
+            "\n".join(f"{d.get('doc_id')}|{d.get('title', '')}|{d.get('text', '')}" for d in self._corpus_docs).encode(
+                "utf-8"
+            )
+        ).hexdigest()
         exists = self.client.collection_exists(self.collection_name)
         if exists and not force:
             info = self.client.get_collection(self.collection_name)
             if (info.points_count or 0) == len(self._corpus_docs):
-                self._warm_dense_cache()
-                return len(self._corpus_docs)
+                first = self.client.retrieve(self.collection_name, ids=[1], with_payload=True)
+                if first and (first[0].payload or {}).get("corpus_sha256") == fingerprint:
+                    self._warm_dense_cache()
+                    return len(self._corpus_docs)
 
         doc_texts = [f"{d.get('title', '')}. {d.get('text', '')}" for d in self._corpus_docs]
         dense_vecs = self._encode_dense(doc_texts)
@@ -173,6 +185,7 @@ class HybridCragRetriever:
                         "title": doc.get("title", ""),
                         "domain": doc.get("domain", ""),
                         "text": doc.get("text", ""),
+                        "corpus_sha256": fingerprint,
                     },
                 )
             )
@@ -230,7 +243,12 @@ class HybridCragRetriever:
         q_sparse = self._encode_sparse(query)
         q_tokens = set(_tokenize(query))
 
-        res = self.client.query_points(
+        with self._lock:
+            res = self._query(q_dense_raw, q_sparse, k)
+        return self._grade(query, res, q_dense, q_tokens, t0)
+
+    def _query(self, q_dense_raw: np.ndarray, q_sparse: models.SparseVector, k: int):  # noqa: ANN202
+        return self.client.query_points(
             collection_name=self.collection_name,
             prefetch=[
                 models.Prefetch(query=q_dense_raw.tolist(), using="dense", limit=max(k * 2, 8)),
@@ -240,6 +258,8 @@ class HybridCragRetriever:
             limit=k,
             with_payload=True,
         )
+
+    def _grade(self, query: str, res, q_dense: np.ndarray, q_tokens: set[str], t0: float) -> CragResult:  # noqa: ANN001
 
         chunks = [
             self._score_chunk(q_dense, q_tokens, dict(pt.payload or {}), float(pt.score or 0.0))

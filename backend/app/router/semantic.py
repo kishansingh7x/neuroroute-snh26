@@ -13,26 +13,50 @@ from semantic_router.encoders import BM25Encoder, FastEmbedEncoder
 from backend.app.config import AppConfig, get_config
 
 
-def _default_domain_routes() -> list[Route]:
+def _load_corpus_rag_utterances(corpus_path: Path | None) -> list[str]:
+    """Build rag_multihop route utterances from indexed knowledge-base document titles."""
+    if corpus_path is None or not corpus_path.exists():
+        return []
+    by_domain: dict[str, list[str]] = {}
+    for line in corpus_path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        doc = json.loads(line)
+        dom = str(doc.get("domain", "general"))
+        title = str(doc.get("title", "")).strip()
+        if title:
+            by_domain.setdefault(dom, []).append(title)
+    utterances: list[str] = []
+    for titles in by_domain.values():
+        joined = " and ".join(titles)
+        utterances.append(
+            f"Retrieve technical specifications, thresholds, and operational rules from {joined}."
+        )
+    return utterances
+
+
+def _default_domain_routes(corpus_path: Path | None = None) -> list[Route]:
     """Prototype utterances per domain (never sourced from calibration.jsonl or test.jsonl)."""
+    corpus_utterances = _load_corpus_rag_utterances(corpus_path)
+    rag_utterances = [
+        "Synthesize technical thresholds and operational constraints across two internal system documents.",
+        "According to the internal architecture and protocol specifications, what parameters govern recovery?",
+        "Retrieve multi-step operational rules, compliance windows, and numeric tolerances from indexed docs.",
+        *corpus_utterances,
+    ]
     return [
         Route(
             name="factual_qa",
             utterances=[
-                "Define a standard scientific constant or chemical element.",
-                "What is the name of a capital city, historical figure, or basic networking port?",
-                "State a brief textbook definition of a computer science term or protocol.",
-                "Give a single-fact answer about biology, physics, geography, or syntax.",
+                "Define a standard scientific constant, chemical element, boiling point, or historical astronomer.",
+                "What is the name of a capital city, continent, historical figure, or basic networking port?",
+                "What does SQL, HTML, DNS, HTTP, or FIFO stand for in basic computer science and data structures?",
+                "Give a single-fact textbook answer about biology, physics, geography, markup tags, or syntax.",
             ],
         ),
         Route(
             name="rag_multihop",
-            utterances=[
-                "Synthesize technical thresholds and operational constraints across two internal system documents.",
-                "Compare hardware specifications, telemetry intervals, and failover limits from the knowledge corpus.",
-                "According to the internal architecture and protocol specifications, what two parameters govern recovery?",
-                "Retrieve multi-step operational rules, compliance windows, and numeric tolerances from indexed docs.",
-            ],
+            utterances=rag_utterances,
         ),
         Route(
             name="math_symbolic",
@@ -72,7 +96,8 @@ class SemanticDomainRouter:
         self.config = config or get_config()
         self.encoder = FastEmbedEncoder(name=self.config.router.embedding_model)
         self.sparse_encoder = BM25Encoder()
-        self.routes = _default_domain_routes()
+        corpus_path = self.config.resolve_path(self.config.dataset.corpus_path)
+        self.routes = _default_domain_routes(corpus_path=corpus_path)
         self.router = IndexedRouter(
             encoder=self.encoder,
             sparse_encoder=self.sparse_encoder,

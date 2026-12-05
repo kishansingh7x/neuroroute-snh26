@@ -1,0 +1,917 @@
+{
+  "metadata": {
+    "generated_at": "2026-12-05T21:45:05.776983+00:00",
+    "mode": "live",
+    "preset": "balanced",
+    "allow_failover": false,
+    "retry_policy": {
+      "groq": {
+        "max_retries": 4,
+        "retry_budget_seconds": 45.0
+      },
+      "google_ai_studio": {
+        "max_retries": 4,
+        "retry_budget_seconds": 45.0
+      },
+      "nvidia_nim": {
+        "max_retries": 4,
+        "retry_budget_seconds": 45.0
+      }
+    },
+    "test_path": "eval/test.jsonl",
+    "calibration_path": "eval/calibration.jsonl",
+    "total_queries": 120,
+    "limit": null,
+    "domains": [
+      "factual_qa",
+      "rag_multihop",
+      "math_symbolic",
+      "multimodal_high_risk"
+    ],
+    "onnx_available": true,
+    "onnx_confidence_threshold": 0.65,
+    "frontier_model": "qwen/qwen3.8-27b",
+    "grader": "eval/graders.py",
+    "bootstrap_samples": 2000,
+    "bootstrap_seed": 20261203,
+    "outcomes_dir": "eval/results/live",
+    "provenance": {
+      "git_sha": "d7eff3877c89b08ec6b4312e035dd2764579899d",
+      "git_dirty": true,
+      "config_sha256": "3d85a519a75f93c18ba4f0090895d59a0a9b930defa7524aeb5b81dfa7886277",
+      "test_sha256": "224b805669e74579583e88f4103f07714ac78f6fe3c813beda70dbfad04d89f9",
+      "calibration_sha256": "1409c338b87f20bf02ef1eeae3689ff76de2332f7641004266e911fbe3041bd3",
+      "corpus_sha256": "16d1b6073578957dbd502fec61b5101dd79cdb39c090daf11b08befdfa4e5cc7",
+      "python": "3.13.6",
+      "models": {
+        "tier_1_small": "openai/gpt-oss-20b",
+        "tier_2_mid": "openai/gpt-oss-120b",
+        "tier_3_frontier": "qwen/qwen3.8-27b",
+        "audio": "whisper-large-v3-turbo",
+        "vision": "gemini-3.5-flash-lite",
+        "nim_text_failover": "nvidia/nemotron-3.5-bolt-e4b",
+        "nim_vision_failover": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    },
+    "rescored_at": "2026-12-05T22:07:55.693743+00:00",
+    "rescore_note": "pass/fail recomputed from saved answers with the current eval/graders.py"
+  },
+  "configurations": {
+    "always_large_baseline": {
+      "count": 120,
+      "graded_count": 90,
+      "not_graded_count": 30,
+      "accuracy_pct": 61.11,
+      "accuracy_ci95": [
+        51.11,
+        71.11
+      ],
+      "answered_graded_count": 81,
+      "accuracy_excl_errors_pct": 67.9,
+      "accuracy_excl_errors_ci95": [
+        58.02,
+        77.78
+      ],
+      "error_count": 10,
+      "provider_failover_count": 0,
+      "mean_pre_router_ms": 0.0,
+      "p50_pre_router_ms": 0.0,
+      "p95_pre_router_ms": 0.0,
+      "mean_e2e_ms": 14689.474,
+      "p50_e2e_ms": 8641.012,
+      "p95_e2e_ms": 46291.969,
+      "escalation_rate_pct": 0.0,
+      "mean_hops": 0.917,
+      "total_input_tokens": 4529,
+      "total_output_tokens": 30505,
+      "total_tokens": 35034,
+      "total_cost_usd": 0.125643,
+      "cost_reduction_pct": 0.0,
+      "cache_hit_rate_pct": 0.0,
+      "token_breakdown": {
+        "cold_miss": {
+          "count": 110,
+          "share_pct": 100.0,
+          "mean_input_tokens": 41.2,
+          "mean_output_tokens": 277.3,
+          "mean_total_tokens": 318.5,
+          "mean_e2e_ms": 14398.239,
+          "mean_cost_usd": 0.001142
+        },
+        "warm_cache_hit": {
+          "count": 0,
+          "share_pct": 0.0,
+          "mean_input_tokens": 0.0,
+          "mean_output_tokens": 0.0,
+          "mean_total_tokens": 0.0,
+          "mean_e2e_ms": 0.0,
+          "mean_cost_usd": 0.0
+        },
+        "sympy_offload": {
+          "count": 0,
+          "share_pct": 0.0,
+          "mean_input_tokens": 0.0,
+          "mean_output_tokens": 0.0,
+          "mean_total_tokens": 0.0,
+          "mean_e2e_ms": 0.0,
+          "mean_cost_usd": 0.0
+        }
+      },
+      "per_domain": {
+        "factual_qa": {
+          "count": 30,
+          "graded_count": 30,
+          "not_graded_count": 0,
+          "accuracy_pct": 90.0,
+          "accuracy_ci95": [
+            80.0,
+            100.0
+          ],
+          "answered_graded_count": 30,
+          "accuracy_excl_errors_pct": 90.0,
+          "accuracy_excl_errors_ci95": [
+            80.0,
+            100.0
+          ],
+          "error_count": 0,
+          "mean_pre_router_ms": 0.0,
+          "p50_pre_router_ms": 0.0,
+          "p95_pre_router_ms": 0.0,
+          "mean_e2e_ms": 5322.653,
+          "p50_e2e_ms": 3300.45,
+          "p95_e2e_ms": 13478.493,
+          "escalation_rate_pct": 0.0,
+          "total_tokens": 4107,
+          "total_cost_usd": 0.012946,
+          "cache_hit_rate_pct": 0.0
+        },
+        "rag_multihop": {
+          "count": 30,
+          "graded_count": 30,
+          "not_graded_count": 0,
+          "accuracy_pct": 0.0,
+          "accuracy_ci95": [
+            0.0,
+            0.0
+          ],
+          "answered_graded_count": 22,
+          "accuracy_excl_errors_pct": 0.0,
+          "accuracy_excl_errors_ci95": [
+            0.0,
+            0.0
+          ],
+          "error_count": 8,
+          "mean_pre_router_ms": 0.0,
+          "p50_pre_router_ms": 0.0,
+          "p95_pre_router_ms": 0.0,
+          "mean_e2e_ms": 27077.605,
+          "p50_e2e_ms": 30600.653,
+          "p95_e2e_ms": 47413.449,
+          "escalation_rate_pct": 0.0,
+          "total_tokens": 15162,
+          "total_cost_usd": 0.057262,
+          "cache_hit_rate_pct": 0.0
+        },
+        "math_symbolic": {
+          "count": 30,
+          "graded_count": 30,
+          "not_graded_count": 0,
+          "accuracy_pct": 93.33,
+          "accuracy_ci95": [
+            83.33,
+            100.0
+          ],
+          "answered_graded_count": 29,
+          "accuracy_excl_errors_pct": 96.55,
+          "accuracy_excl_errors_ci95": [
+            89.66,
+            100.0
+          ],
+          "error_count": 1,
+          "mean_pre_router_ms": 0.0,
+          "p50_pre_router_ms": 0.0,
+          "p95_pre_router_ms": 0.0,
+          "mean_e2e_ms": 10302.868,
+          "p50_e2e_ms": 3501.82,
+          "p95_e2e_ms": 40467.137,
+          "escalation_rate_pct": 0.0,
+          "total_tokens": 7234,
+          "total_cost_usd": 0.025106,
+          "cache_hit_rate_pct": 0.0
+        },
+        "multimodal_high_risk": {
+          "count": 30,
+          "graded_count": 0,
+          "not_graded_count": 30,
+          "accuracy_pct": null,
+          "accuracy_ci95": null,
+          "answered_graded_count": 0,
+          "accuracy_excl_errors_pct": null,
+          "accuracy_excl_errors_ci95": null,
+          "error_count": 1,
+          "mean_pre_router_ms": 0.0,
+          "p50_pre_router_ms": 0.0,
+          "p95_pre_router_ms": 0.0,
+          "mean_e2e_ms": 16054.772,
+          "p50_e2e_ms": 13586.003,
+          "p95_e2e_ms": 43625.008,
+          "escalation_rate_pct": 0.0,
+          "total_tokens": 8531,
+          "total_cost_usd": 0.030329,
+          "cache_hit_rate_pct": 0.0
+        }
+      }
+    },
+    "always_large_with_tools": {
+      "count": 120,
+      "graded_count": 90,
+      "not_graded_count": 30,
+      "accuracy_pct": 85.56,
+      "accuracy_ci95": [
+        77.78,
+        92.22
+      ],
+      "answered_graded_count": 88,
+      "accuracy_excl_errors_pct": 87.5,
+      "accuracy_excl_errors_ci95": [
+        80.68,
+        94.32
+      ],
+      "error_count": 2,
+      "provider_failover_count": 0,
+      "mean_pre_router_ms": 0.0,
+      "p50_pre_router_ms": 0.0,
+      "p95_pre_router_ms": 0.0,
+      "mean_e2e_ms": 7605.726,
+      "p50_e2e_ms": 2303.109,
+      "p95_e2e_ms": 28169.163,
+      "escalation_rate_pct": 0.0,
+      "mean_hops": 0.983,
+      "total_input_tokens": 31197,
+      "total_output_tokens": 15594,
+      "total_tokens": 46791,
+      "total_cost_usd": 0.076341,
+      "cost_reduction_pct": 39.24,
+      "cache_hit_rate_pct": 0.0,
+      "token_breakdown": {
+        "cold_miss": {
+          "count": 91,
+          "share_pct": 77.12,
+          "mean_input_tokens": 342.8,
+          "mean_output_tokens": 171.4,
+          "mean_total_tokens": 514.2,
+          "mean_e2e_ms": 9574.002,
+          "mean_cost_usd": 0.000839
+        },
+        "warm_cache_hit": {
+          "count": 0,
+          "share_pct": 0.0,
+          "mean_input_tokens": 0.0,
+          "mean_output_tokens": 0.0,
+          "mean_total_tokens": 0.0,
+          "mean_e2e_ms": 0.0,
+          "mean_cost_usd": 0.0
+        },
+        "sympy_offload": {
+          "count": 27,
+          "share_pct": 22.88,
+          "mean_input_tokens": 0.0,
+          "mean_output_tokens": 0.0,
+          "mean_total_tokens": 0.0,
+          "mean_e2e_ms": 7.331,
+          "mean_cost_usd": 0.0
+        }
+      },
+      "per_domain": {
+        "factual_qa": {
+          "count": 30,
+          "graded_count": 30,
+          "not_graded_count": 0,
+          "accuracy_pct": 73.33,
+          "accuracy_ci95": [
+            56.67,
+            86.67
+          ],
+          "answered_graded_count": 30,
+          "accuracy_excl_errors_pct": 73.33,
+          "accuracy_excl_errors_ci95": [
+            56.67,
+            86.67
+          ],
+          "error_count": 0,
+          "mean_pre_router_ms": 0.0,
+          "p50_pre_router_ms": 0.0,
+          "p95_pre_router_ms": 0.0,
+          "mean_e2e_ms": 8808.333,
+          "p50_e2e_ms": 7280.707,
+          "p95_e2e_ms": 23054.236,
+          "escalation_rate_pct": 0.0,
+          "total_tokens": 7487,
+          "total_cost_usd": 0.019679,
+          "cache_hit_rate_pct": 0.0
+        },
+        "rag_multihop": {
+          "count": 30,
+          "graded_count": 30,
+          "not_graded_count": 0,
+          "accuracy_pct": 83.33,
+          "accuracy_ci95": [
+            70.0,
+            96.67
+          ],
+          "answered_graded_count": 28,
+          "accuracy_excl_errors_pct": 89.29,
+          "accuracy_excl_errors_ci95": [
+            78.57,
+            100.0
+          ],
+          "error_count": 2,
+          "mean_pre_router_ms": 0.0,
+          "p50_pre_router_ms": 0.0,
+          "p95_pre_router_ms": 0.0,
+          "mean_e2e_ms": 15306.498,
+          "p50_e2e_ms": 12852.713,
+          "p95_e2e_ms": 37203.791,
+          "escalation_rate_pct": 0.0,
+          "total_tokens": 18449,
+          "total_cost_usd": 0.04171,
+          "cache_hit_rate_pct": 0.0
+        },
+        "math_symbolic": {
+          "count": 30,
+          "graded_count": 30,
+          "not_graded_count": 0,
+          "accuracy_pct": 100.0,
+          "accuracy_ci95": [
+            100.0,
+            100.0
+          ],
+          "answered_graded_count": 30,
+          "accuracy_excl_errors_pct": 100.0,
+          "accuracy_excl_errors_ci95": [
+            100.0,
+            100.0
+          ],
+          "error_count": 0,
+          "mean_pre_router_ms": 0.0,
+          "p50_pre_router_ms": 0.0,
+          "p95_pre_router_ms": 0.0,
+          "mean_e2e_ms": 2438.1,
+          "p50_e2e_ms": 3.357,
+          "p95_e2e_ms": 10757.095,
+          "escalation_rate_pct": 0.0,
+          "total_tokens": 586,
+          "total_cost_usd": 0.001912,
+          "cache_hit_rate_pct": 0.0
+        },
+        "multimodal_high_risk": {
+          "count": 30,
+          "graded_count": 0,
+          "not_graded_count": 30,
+          "accuracy_pct": null,
+          "accuracy_ci95": null,
+          "answered_graded_count": 0,
+          "accuracy_excl_errors_pct": null,
+          "accuracy_excl_errors_ci95": null,
+          "error_count": 0,
+          "mean_pre_router_ms": 0.0,
+          "p50_pre_router_ms": 0.0,
+          "p95_pre_router_ms": 0.0,
+          "mean_e2e_ms": 3869.972,
+          "p50_e2e_ms": 2449.954,
+          "p95_e2e_ms": 14451.062,
+          "escalation_rate_pct": 0.0,
+          "total_tokens": 20269,
+          "total_cost_usd": 0.013041,
+          "cache_hit_rate_pct": 0.0
+        }
+      }
+    },
+    "router_only": {
+      "count": 120,
+      "graded_count": 90,
+      "not_graded_count": 30,
+      "accuracy_pct": 63.33,
+      "accuracy_ci95": [
+        53.33,
+        73.33
+      ],
+      "answered_graded_count": 90,
+      "accuracy_excl_errors_pct": 63.33,
+      "accuracy_excl_errors_ci95": [
+        53.33,
+        73.33
+      ],
+      "error_count": 0,
+      "provider_failover_count": 0,
+      "mean_pre_router_ms": 19.817,
+      "p50_pre_router_ms": 32.674,
+      "p95_pre_router_ms": 42.054,
+      "mean_e2e_ms": 2978.315,
+      "p50_e2e_ms": 2313.663,
+      "p95_e2e_ms": 6520.004,
+      "escalation_rate_pct": 0.0,
+      "mean_hops": 1.0,
+      "total_input_tokens": 12017,
+      "total_output_tokens": 35560,
+      "total_tokens": 47577,
+      "total_cost_usd": 0.02866,
+      "cost_reduction_pct": 77.19,
+      "cache_hit_rate_pct": 0.0,
+      "token_breakdown": {
+        "cold_miss": {
+          "count": 120,
+          "share_pct": 100.0,
+          "mean_input_tokens": 100.1,
+          "mean_output_tokens": 296.3,
+          "mean_total_tokens": 396.5,
+          "mean_e2e_ms": 2978.315,
+          "mean_cost_usd": 0.000239
+        },
+        "warm_cache_hit": {
+          "count": 0,
+          "share_pct": 0.0,
+          "mean_input_tokens": 0.0,
+          "mean_output_tokens": 0.0,
+          "mean_total_tokens": 0.0,
+          "mean_e2e_ms": 0.0,
+          "mean_cost_usd": 0.0
+        },
+        "sympy_offload": {
+          "count": 0,
+          "share_pct": 0.0,
+          "mean_input_tokens": 0.0,
+          "mean_output_tokens": 0.0,
+          "mean_total_tokens": 0.0,
+          "mean_e2e_ms": 0.0,
+          "mean_cost_usd": 0.0
+        }
+      },
+      "per_domain": {
+        "factual_qa": {
+          "count": 30,
+          "graded_count": 30,
+          "not_graded_count": 0,
+          "accuracy_pct": 90.0,
+          "accuracy_ci95": [
+            80.0,
+            100.0
+          ],
+          "answered_graded_count": 30,
+          "accuracy_excl_errors_pct": 90.0,
+          "accuracy_excl_errors_ci95": [
+            80.0,
+            100.0
+          ],
+          "error_count": 0,
+          "mean_pre_router_ms": 34.093,
+          "p50_pre_router_ms": 34.212,
+          "p95_pre_router_ms": 42.15,
+          "mean_e2e_ms": 2092.734,
+          "p50_e2e_ms": 2099.788,
+          "p95_e2e_ms": 2488.105,
+          "escalation_rate_pct": 0.0,
+          "total_tokens": 4295,
+          "total_cost_usd": 0.001454,
+          "cache_hit_rate_pct": 0.0
+        },
+        "rag_multihop": {
+          "count": 30,
+          "graded_count": 30,
+          "not_graded_count": 0,
+          "accuracy_pct": 3.33,
+          "accuracy_ci95": [
+            0.0,
+            10.0
+          ],
+          "answered_graded_count": 30,
+          "accuracy_excl_errors_pct": 3.33,
+          "accuracy_excl_errors_ci95": [
+            0.0,
+            10.0
+          ],
+          "error_count": 0,
+          "mean_pre_router_ms": 35.551,
+          "p50_pre_router_ms": 34.639,
+          "p95_pre_router_ms": 43.816,
+          "mean_e2e_ms": 4352.593,
+          "p50_e2e_ms": 4036.609,
+          "p95_e2e_ms": 8280.064,
+          "escalation_rate_pct": 0.0,
+          "total_tokens": 21834,
+          "total_cost_usd": 0.014291,
+          "cache_hit_rate_pct": 0.0
+        },
+        "math_symbolic": {
+          "count": 30,
+          "graded_count": 30,
+          "not_graded_count": 0,
+          "accuracy_pct": 96.67,
+          "accuracy_ci95": [
+            90.0,
+            100.0
+          ],
+          "answered_graded_count": 30,
+          "accuracy_excl_errors_pct": 96.67,
+          "accuracy_excl_errors_ci95": [
+            90.0,
+            100.0
+          ],
+          "error_count": 0,
+          "mean_pre_router_ms": 9.604,
+          "p50_pre_router_ms": 0.133,
+          "p95_pre_router_ms": 35.061,
+          "mean_e2e_ms": 2215.448,
+          "p50_e2e_ms": 2092.758,
+          "p95_e2e_ms": 2621.863,
+          "escalation_rate_pct": 0.0,
+          "total_tokens": 7636,
+          "total_cost_usd": 0.004246,
+          "cache_hit_rate_pct": 0.0
+        },
+        "multimodal_high_risk": {
+          "count": 30,
+          "graded_count": 0,
+          "not_graded_count": 30,
+          "accuracy_pct": null,
+          "accuracy_ci95": null,
+          "answered_graded_count": 0,
+          "accuracy_excl_errors_pct": null,
+          "accuracy_excl_errors_ci95": null,
+          "error_count": 0,
+          "mean_pre_router_ms": 0.022,
+          "p50_pre_router_ms": 0.018,
+          "p95_pre_router_ms": 0.037,
+          "mean_e2e_ms": 3252.483,
+          "p50_e2e_ms": 2447.126,
+          "p95_e2e_ms": 8366.618,
+          "escalation_rate_pct": 0.0,
+          "total_tokens": 13812,
+          "total_cost_usd": 0.008669,
+          "cache_hit_rate_pct": 0.0
+        }
+      }
+    },
+    "router_plus_tools": {
+      "count": 120,
+      "graded_count": 90,
+      "not_graded_count": 30,
+      "accuracy_pct": 86.67,
+      "accuracy_ci95": [
+        78.89,
+        93.33
+      ],
+      "answered_graded_count": 90,
+      "accuracy_excl_errors_pct": 86.67,
+      "accuracy_excl_errors_ci95": [
+        78.89,
+        93.33
+      ],
+      "error_count": 0,
+      "provider_failover_count": 0,
+      "mean_pre_router_ms": 20.437,
+      "p50_pre_router_ms": 32.95,
+      "p95_pre_router_ms": 42.815,
+      "mean_e2e_ms": 2498.972,
+      "p50_e2e_ms": 2199.438,
+      "p95_e2e_ms": 5040.251,
+      "escalation_rate_pct": 27.5,
+      "mean_hops": 1.275,
+      "total_input_tokens": 41688,
+      "total_output_tokens": 24972,
+      "total_tokens": 66660,
+      "total_cost_usd": 0.034875,
+      "cost_reduction_pct": 72.24,
+      "cache_hit_rate_pct": 0.0,
+      "token_breakdown": {
+        "cold_miss": {
+          "count": 93,
+          "share_pct": 77.5,
+          "mean_input_tokens": 448.3,
+          "mean_output_tokens": 268.5,
+          "mean_total_tokens": 716.8,
+          "mean_e2e_ms": 3220.214,
+          "mean_cost_usd": 0.000375
+        },
+        "warm_cache_hit": {
+          "count": 0,
+          "share_pct": 0.0,
+          "mean_input_tokens": 0.0,
+          "mean_output_tokens": 0.0,
+          "mean_total_tokens": 0.0,
+          "mean_e2e_ms": 0.0,
+          "mean_cost_usd": 0.0
+        },
+        "sympy_offload": {
+          "count": 27,
+          "share_pct": 22.5,
+          "mean_input_tokens": 0.0,
+          "mean_output_tokens": 0.0,
+          "mean_total_tokens": 0.0,
+          "mean_e2e_ms": 14.692,
+          "mean_cost_usd": 0.0
+        }
+      },
+      "per_domain": {
+        "factual_qa": {
+          "count": 30,
+          "graded_count": 30,
+          "not_graded_count": 0,
+          "accuracy_pct": 83.33,
+          "accuracy_ci95": [
+            70.0,
+            96.67
+          ],
+          "answered_graded_count": 30,
+          "accuracy_excl_errors_pct": 83.33,
+          "accuracy_excl_errors_ci95": [
+            70.0,
+            96.67
+          ],
+          "error_count": 0,
+          "mean_pre_router_ms": 35.261,
+          "p50_pre_router_ms": 34.202,
+          "p95_pre_router_ms": 43.055,
+          "mean_e2e_ms": 2092.323,
+          "p50_e2e_ms": 2105.954,
+          "p95_e2e_ms": 2581.693,
+          "escalation_rate_pct": 0.0,
+          "total_tokens": 5824,
+          "total_cost_usd": 0.002108,
+          "cache_hit_rate_pct": 0.0
+        },
+        "rag_multihop": {
+          "count": 30,
+          "graded_count": 30,
+          "not_graded_count": 0,
+          "accuracy_pct": 76.67,
+          "accuracy_ci95": [
+            60.0,
+            90.0
+          ],
+          "answered_graded_count": 30,
+          "accuracy_excl_errors_pct": 76.67,
+          "accuracy_excl_errors_ci95": [
+            60.0,
+            90.0
+          ],
+          "error_count": 0,
+          "mean_pre_router_ms": 34.686,
+          "p50_pre_router_ms": 34.169,
+          "p95_pre_router_ms": 40.431,
+          "mean_e2e_ms": 3711.761,
+          "p50_e2e_ms": 3382.146,
+          "p95_e2e_ms": 5404.055,
+          "escalation_rate_pct": 10.0,
+          "total_tokens": 21964,
+          "total_cost_usd": 0.017327,
+          "cache_hit_rate_pct": 0.0
+        },
+        "math_symbolic": {
+          "count": 30,
+          "graded_count": 30,
+          "not_graded_count": 0,
+          "accuracy_pct": 100.0,
+          "accuracy_ci95": [
+            100.0,
+            100.0
+          ],
+          "answered_graded_count": 30,
+          "accuracy_excl_errors_pct": 100.0,
+          "accuracy_excl_errors_ci95": [
+            100.0,
+            100.0
+          ],
+          "error_count": 0,
+          "mean_pre_router_ms": 11.783,
+          "p50_pre_router_ms": 0.059,
+          "p95_pre_router_ms": 44.246,
+          "mean_e2e_ms": 166.733,
+          "p50_e2e_ms": 9.281,
+          "p95_e2e_ms": 1361.407,
+          "escalation_rate_pct": 0.0,
+          "total_tokens": 858,
+          "total_cost_usd": 0.000255,
+          "cache_hit_rate_pct": 0.0
+        },
+        "multimodal_high_risk": {
+          "count": 30,
+          "graded_count": 0,
+          "not_graded_count": 30,
+          "accuracy_pct": null,
+          "accuracy_ci95": null,
+          "answered_graded_count": 0,
+          "accuracy_excl_errors_pct": null,
+          "accuracy_excl_errors_ci95": null,
+          "error_count": 0,
+          "mean_pre_router_ms": 0.016,
+          "p50_pre_router_ms": 0.015,
+          "p95_pre_router_ms": 0.021,
+          "mean_e2e_ms": 4025.07,
+          "p50_e2e_ms": 4154.299,
+          "p95_e2e_ms": 6119.063,
+          "escalation_rate_pct": 100.0,
+          "total_tokens": 38014,
+          "total_cost_usd": 0.015185,
+          "cache_hit_rate_pct": 0.0
+        }
+      }
+    },
+    "full_neuroroute": {
+      "count": 120,
+      "graded_count": 90,
+      "not_graded_count": 30,
+      "accuracy_pct": 84.44,
+      "accuracy_ci95": [
+        76.67,
+        91.11
+      ],
+      "answered_graded_count": 88,
+      "accuracy_excl_errors_pct": 86.36,
+      "accuracy_excl_errors_ci95": [
+        78.41,
+        93.18
+      ],
+      "error_count": 3,
+      "provider_failover_count": 0,
+      "mean_pre_router_ms": 16.906,
+      "p50_pre_router_ms": 18.838,
+      "p95_pre_router_ms": 38.734,
+      "mean_e2e_ms": 2867.402,
+      "p50_e2e_ms": 2143.635,
+      "p95_e2e_ms": 5178.127,
+      "escalation_rate_pct": 25.83,
+      "mean_hops": 1.233,
+      "total_input_tokens": 40000,
+      "total_output_tokens": 25298,
+      "total_tokens": 65298,
+      "total_cost_usd": 0.036446,
+      "cost_reduction_pct": 70.99,
+      "cache_hit_rate_pct": 0.0,
+      "token_breakdown": {
+        "cold_miss": {
+          "count": 90,
+          "share_pct": 76.92,
+          "mean_input_tokens": 444.4,
+          "mean_output_tokens": 281.1,
+          "mean_total_tokens": 725.5,
+          "mean_e2e_ms": 3207.815,
+          "mean_cost_usd": 0.000405
+        },
+        "warm_cache_hit": {
+          "count": 0,
+          "share_pct": 0.0,
+          "mean_input_tokens": 0.0,
+          "mean_output_tokens": 0.0,
+          "mean_total_tokens": 0.0,
+          "mean_e2e_ms": 0.0,
+          "mean_cost_usd": 0.0
+        },
+        "sympy_offload": {
+          "count": 27,
+          "share_pct": 23.08,
+          "mean_input_tokens": 0.0,
+          "mean_output_tokens": 0.0,
+          "mean_total_tokens": 0.0,
+          "mean_e2e_ms": 21.48,
+          "mean_cost_usd": 0.0
+        }
+      },
+      "per_domain": {
+        "factual_qa": {
+          "count": 30,
+          "graded_count": 30,
+          "not_graded_count": 0,
+          "accuracy_pct": 80.0,
+          "accuracy_ci95": [
+            66.67,
+            93.33
+          ],
+          "answered_graded_count": 30,
+          "accuracy_excl_errors_pct": 80.0,
+          "accuracy_excl_errors_ci95": [
+            66.67,
+            93.33
+          ],
+          "error_count": 0,
+          "mean_pre_router_ms": 34.486,
+          "p50_pre_router_ms": 34.06,
+          "p95_pre_router_ms": 43.6,
+          "mean_e2e_ms": 2166.208,
+          "p50_e2e_ms": 2093.041,
+          "p95_e2e_ms": 3155.52,
+          "escalation_rate_pct": 0.0,
+          "total_tokens": 6923,
+          "total_cost_usd": 0.003385,
+          "cache_hit_rate_pct": 0.0
+        },
+        "rag_multihop": {
+          "count": 30,
+          "graded_count": 30,
+          "not_graded_count": 0,
+          "accuracy_pct": 73.33,
+          "accuracy_ci95": [
+            56.67,
+            90.0
+          ],
+          "answered_graded_count": 28,
+          "accuracy_excl_errors_pct": 78.57,
+          "accuracy_excl_errors_ci95": [
+            64.29,
+            92.86
+          ],
+          "error_count": 2,
+          "mean_pre_router_ms": 24.537,
+          "p50_pre_router_ms": 21.634,
+          "p95_pre_router_ms": 34.879,
+          "mean_e2e_ms": 4900.64,
+          "p50_e2e_ms": 2334.512,
+          "p95_e2e_ms": 22265.861,
+          "escalation_rate_pct": 6.67,
+          "total_tokens": 20443,
+          "total_cost_usd": 0.01699,
+          "cache_hit_rate_pct": 0.0
+        },
+        "math_symbolic": {
+          "count": 30,
+          "graded_count": 30,
+          "not_graded_count": 0,
+          "accuracy_pct": 100.0,
+          "accuracy_ci95": [
+            100.0,
+            100.0
+          ],
+          "answered_graded_count": 30,
+          "accuracy_excl_errors_pct": 100.0,
+          "accuracy_excl_errors_ci95": [
+            100.0,
+            100.0
+          ],
+          "error_count": 0,
+          "mean_pre_router_ms": 8.58,
+          "p50_pre_router_ms": 0.06,
+          "p95_pre_router_ms": 34.552,
+          "mean_e2e_ms": 209.351,
+          "p50_e2e_ms": 23.922,
+          "p95_e2e_ms": 1727.455,
+          "escalation_rate_pct": 0.0,
+          "total_tokens": 756,
+          "total_cost_usd": 0.000429,
+          "cache_hit_rate_pct": 0.0
+        },
+        "multimodal_high_risk": {
+          "count": 30,
+          "graded_count": 0,
+          "not_graded_count": 30,
+          "accuracy_pct": null,
+          "accuracy_ci95": null,
+          "answered_graded_count": 0,
+          "accuracy_excl_errors_pct": null,
+          "accuracy_excl_errors_ci95": null,
+          "error_count": 1,
+          "mean_pre_router_ms": 0.02,
+          "p50_pre_router_ms": 0.016,
+          "p95_pre_router_ms": 0.041,
+          "mean_e2e_ms": 4193.41,
+          "p50_e2e_ms": 3929.021,
+          "p95_e2e_ms": 6496.336,
+          "escalation_rate_pct": 96.67,
+          "total_tokens": 37176,
+          "total_cost_usd": 0.015642,
+          "cache_hit_rate_pct": 0.0
+        }
+      },
+      "warm_workload_cache_hit_rate_pct": 19.33,
+      "warm_workload_queries": 150,
+      "warm_workload_token_breakdown": {
+        "cold_miss": {
+          "count": 91,
+          "share_pct": 61.9,
+          "mean_input_tokens": 441.2,
+          "mean_output_tokens": 279.1,
+          "mean_total_tokens": 720.3,
+          "mean_e2e_ms": 3184.723,
+          "mean_cost_usd": 0.000402
+        },
+        "warm_cache_hit": {
+          "count": 29,
+          "share_pct": 19.73,
+          "mean_input_tokens": 340.9,
+          "mean_output_tokens": 193.9,
+          "mean_total_tokens": 534.8,
+          "mean_e2e_ms": 28.602,
+          "mean_cost_usd": 0.0
+        },
+        "sympy_offload": {
+          "count": 27,
+          "share_pct": 18.37,
+          "mean_input_tokens": 0.0,
+          "mean_output_tokens": 0.0,
+          "mean_total_tokens": 0.0,
+          "mean_e2e_ms": 21.48,
+          "mean_cost_usd": 0.0
+        }
+      }
+    }
+  }
+}

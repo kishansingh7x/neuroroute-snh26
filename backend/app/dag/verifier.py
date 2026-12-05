@@ -24,6 +24,12 @@ class VerificationResult:
     latency_ms: float
     cost_usd: float
     provider_failover: bool
+    failover_reason: str | None = None
+    cost_is_estimated: bool = False
+    attempt_count: int = 1
+    queue_wait_ms: float = 0.0
+    retry_wait_ms: float = 0.0
+    service_ms: float = 0.0
 
 
 class CrossModelVerifier:
@@ -50,6 +56,7 @@ class CrossModelVerifier:
         draft_answer: str,
         generator_provider: str,
         context: str | None = None,
+        preset: str | None = None,
     ) -> VerificationResult:
         verifier_model = self.select_verifier_model(generator_provider)
         ctx_block = f"\nVerified Context:\n{context}\n" if context else ""
@@ -67,6 +74,7 @@ class CrossModelVerifier:
             ],
             temperature=0.0,
             max_tokens=512,
+            reasoning_effort=self.config.resolve_reasoning_effort(verifier_model, preset),
         )
 
         passed = True
@@ -99,4 +107,10 @@ class CrossModelVerifier:
             latency_ms=resp.latency_ms,
             cost_usd=resp.cost_usd,
             provider_failover=resp.provider_failover,
+            failover_reason=resp.failover_reason,
+            cost_is_estimated=resp.cost_is_estimated,
+            attempt_count=max(1, len(resp.attempts)),
+            queue_wait_ms=resp.queue_wait_ms,
+            retry_wait_ms=resp.retry_wait_ms,
+            service_ms=resp.service_ms,
         )

@@ -90,11 +90,13 @@ def test_three_provider_config_and_zero_cerebras() -> None:
     cfg = load_config()
     assert set(cfg.providers.keys()) == {"groq", "google_ai_studio", "nvidia_nim"}
     assert "cerebras" not in cfg.providers
-    assert cfg.providers["groq"].tpm_enabled is True
-    assert cfg.providers["groq"].tpm_limit == 8000
+    # Groq enforces 8000 TPM per model (x-ratelimit-limit-tokens), so the limit lives on each Groq chat model.
+    assert cfg.providers["groq"].tpm_enabled is False
+    for mid in ("openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"):
+        assert cfg.models[mid].tpm_limit == 8000
     assert cfg.providers["nvidia_nim"].base_url == "https://integrate.api.nvidia.com/v1"
     assert cfg.providers["nvidia_nim"].api_key_env == "NVIDIA_API_KEY"
-    assert "deepseek-ai/deepseek-v4.1-flash" in cfg.models
+    assert "nvidia/nemotron-3.5-bolt-e4b" in cfg.models
     assert "nvidia/nemotron-3.5-super-vl-120b-a12b" in cfg.models
     for path in (
         REPO_ROOT / ".env.example",
@@ -112,14 +114,14 @@ async def test_groq_and_gemini_nvidia_nim_failover_and_tpm_pacer(monkeypatch: py
     monkeypatch.setenv("GEMINI_API_KEY", "test-gemini")
     monkeypatch.setenv("NVIDIA_API_KEY", "test-nvidia")
 
-    # 1. Groq 429 -> NVIDIA NIM deepseek-ai/deepseek-v4.1-flash
+    # 1. Groq 429 -> NVIDIA NIM nvidia/nemotron-3.5-bolt-e4b
     async def handler_groq_429(request: httpx.Request) -> httpx.Response:
         url = str(request.url)
         if "api.groq.com" in url:
             return httpx.Response(429, json={"error": {"message": "TPM limit reached"}})
         if "integrate.api.nvidia.com" in url:
             body = json.loads(request.content.decode("utf-8"))
-            assert body["model"] == "deepseek-ai/deepseek-v4.1-flash"
+            assert body["model"] == "nvidia/nemotron-3.5-bolt-e4b"
             return httpx.Response(
                 200,
                 json={
@@ -134,20 +136,20 @@ async def test_groq_and_gemini_nvidia_nim_failover_and_tpm_pacer(monkeypatch: py
         res = await gw.generate("openai/gpt-oss-20b", [{"role": "user", "content": "Hi"}])
         assert res.provider_failover is True
         assert res.provider == "nvidia_nim"
-        assert res.model == "deepseek-ai/deepseek-v4.1-flash"
+        assert res.model == "nvidia/nemotron-3.5-bolt-e4b"
         assert res.text == "Recovered via NVIDIA NIM DeepSeek"
 
-    # 2. Groq timeout -> NVIDIA NIM deepseek-ai/deepseek-v4.1-flash
+    # 2. Groq timeout on the Tier-3 model -> comparable Gemini model (never the small NIM text model)
     async def handler_groq_timeout(request: httpx.Request) -> httpx.Response:
         url = str(request.url)
         if "api.groq.com" in url:
             raise httpx.ReadTimeout("Groq timed out", request=request)
-        if "integrate.api.nvidia.com" in url:
+        if "generativelanguage.googleapis.com" in url:
             return httpx.Response(
                 200,
                 json={
-                    "choices": [{"message": {"content": "Timeout failover via NIM"}}],
-                    "usage": {"prompt_tokens": 30, "completion_tokens": 10},
+                    "candidates": [{"content": {"parts": [{"text": "Timeout failover via Gemini"}]}}],
+                    "usageMetadata": {"promptTokenCount": 30, "candidatesTokenCount": 10},
                 },
             )
         return httpx.Response(500)
@@ -156,8 +158,8 @@ async def test_groq_and_gemini_nvidia_nim_failover_and_tpm_pacer(monkeypatch: py
         gw = ProviderGateway(config=cfg, client=client)
         res = await gw.generate("qwen/qwen3.8-27b", [{"role": "user", "content": "Explain"}])
         assert res.provider_failover is True
-        assert res.provider == "nvidia_nim"
-        assert res.model == "deepseek-ai/deepseek-v4.1-flash"
+        assert res.provider == "google_ai_studio"
+        assert res.model == "gemini-3.8-flash"
 
     # 3. Gemini Vision 429 -> NVIDIA NIM nvidia/nemotron-3.5-super-vl-120b-a12b
     async def handler_gemini_429(request: httpx.Request) -> httpx.Response:
@@ -242,7 +244,7 @@ def test_crag_embedded_qdrant_grading(tmp_path: Path) -> None:
     crag = HybridCragRetriever(config=cfg, qdrant_path=tmp_path / "qdrant_test")
     try:
         res_correct = crag.retrieve_and_grade(
-            "How do DefXV waveguide FOV and BLE packet limits constrain wearable audio streaming?"
+            "How do Lumora-7 waveguide FOV and BLE packet limits constrain wearable audio streaming?"
         )
         assert res_correct.grade == "Correct"
         assert res_correct.chunks[0].doc_id in {"doc_01", "doc_02"}
@@ -303,7 +305,7 @@ async def test_end_to_end_fastapi_sse_and_json_across_all_4_domains(
         url = str(request.url)
         if "audio/transcriptions" in url:
             call_log.append("whisper")
-            return httpx.Response(200, json={"text": "DefXV battery temperature warning 41.5 C."})
+            return httpx.Response(200, json={"text": "Lumora-7 battery temperature warning 41.5 C."})
         if "api.groq.com" in url:
             body = json.loads(request.content.decode("utf-8"))
             model = body["model"]
@@ -379,7 +381,7 @@ async def test_end_to_end_fastapi_sse_and_json_across_all_4_domains(
                 r2 = await api.post(
                     "/v1/infer",
                     json={
-                        "query": "How do DefXV waveguide FOV and BLE packet limits constrain wearable audio streaming?",
+                        "query": "How do Lumora-7 waveguide FOV and BLE packet limits constrain wearable audio streaming?",
                         "preset": "balanced",
                         "stream": True,
                     },

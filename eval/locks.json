@@ -1,0 +1,18 @@
+{
+  "_comment": "SHA-256 of each dataset with LF line endings. eval/check_gold.py fails if a file changes without this lock being updated on purpose. Record every change below.",
+  "files": {
+    "eval/test.jsonl": "74216d4cb8f0bde4836e541b158abfc9bf985194efe5774e6d6e752a87ef52bb",
+    "eval/calibration.jsonl": "e174f71e93dc8720c18cbb32b412d73178e7bd7eea02937116fabdab1dbf6881",
+    "backend/data/corpus.jsonl": "11dd85c01b114a73ebc3e11b3bfd2ead4cd29166f4133b9604dfa48dced64f6e"
+  },
+  "changelog": [
+    {
+      "date": "2026-12-06",
+      "change": "math_033 gold corrected 17/6 -> 8/3 (population variance of [4, 8, 6, 5, 3, 4]; mean 5, sum of squared deviations 16)."
+    },
+    {
+      "date": "2026-12-06",
+      "change": "doc_01/doc_02 and rag_001/rag_002/rag_031 renamed the specced device to the fictional 'Lumora-7' so the synthetic corpus does not state specs for a real product."
+    }
+  ]
+}

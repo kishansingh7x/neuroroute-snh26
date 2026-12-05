@@ -71,7 +71,7 @@ Three-column fixed-chrome split workbench (`100dvh`, internal pane scrolling, `1
 1. **Top Command Bar (`48px` height):**
    - Left: `NeuroRoute // SNH-AI-02` identifier + live backend health badge (`GET /v1/health`, shows EC2 region/status).
    - Center: Budget Preset Segmented Control (`<button>` group with `aria-pressed`):
-     - `Edge / Low-Latency` (`~120–500 ms` · DefXV Wearable)
+     - `Edge / Low-Latency` (latency-first profile · wearable clients)
      - `Balanced` (`~600 ms` · RAG + Mid)
      - `High-Assurance` (`~2.5 s` · Multi-Model + Verifier)
    - Right: View Switcher (`Live Debugger` | `Benchmark & Ablation`) persisted in URL query/hash so browser Back works.

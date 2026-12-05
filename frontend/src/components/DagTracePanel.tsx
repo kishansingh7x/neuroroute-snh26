@@ -233,7 +233,7 @@ export function DagTracePanel({
             {finalResult
               ? `${finalResult.telemetry.output_tokens} out tokens`
               : isStreaming
-                ? "receiving token_delta"
+                ? "replaying final answer (token_delta)"
                 : "awaiting query"}
           </span>
         </div>

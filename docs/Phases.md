@@ -7,10 +7,10 @@ tags:
   - neuroroute
   - phases
   - plan
-phase: Phase 3
+phase: Phase 4
 status: done
-gate: Phase 3 verified (Next.js 16.5.0 static export to frontend/out/, 0 tsc/eslint errors, 0 unslop-anything findings across 10 files, 13/13 backend pytest passed in 7.91s)
-updated: 2026-12-03
+gate: Phase 4 PASS (111/111 backend pytest, gold audit 0 problems, live 5-config benchmark published in Benchmarks.md)
+updated: 2026-12-06
 ---
 
 # NeuroRoute Execution Plan (Dec 2–6, 2026)
@@ -33,14 +33,14 @@ updated: 2026-12-03
 
 - **Deliverables:**
   - `backend/config.json`, `.env.example`, `backend/app/config.py`, `backend/app/schemas.py`
-  - `backend/app/gateway/providers.py` (Groq Cloud + Google AI Studio with cross-provider failover)
+  - `backend/app/gateway/providers.py` (Groq Cloud + Google AI Studio + NVIDIA NIM; transient-only cross-provider failover)
   - `backend/app/gateway/cache.py` (SQLite prompt-hash + category-aware semantic cache in `backend/data/traces.db`)
   - `backend/app/telemetry/otel.py` (OTel GenAI spans persisted to SQLite)
-  - `backend/app/router/guards.py` (`<2 ms` regex/AST/MIME) & `backend/app/router/semantic.py` (`semantic-router[fastembed]`)
+  - `backend/app/router/guards.py` (regex/AST/MIME) & `backend/app/router/semantic.py` (`semantic-router[fastembed]`)
   - `backend/app/router/onnx_clf.py` (automatic fallback to semantic embeddings when `router_model.onnx` is absent)
   - Create `docs/Memory.md` recording verified test results and initial latency measurements.
 - **Exit Verification Gate:**
-  - `pytest` passes for schema validation, provider failover mock/live test, cache hit/miss, and pre-router latency `<15 ms` on CPU.
+  - `pytest` passes for schema validation, provider failover mock/live test, cache hit/miss, and pre-router latency measured on CPU (`<15 ms` design target; 18.8 ms p50 in the live run).
 
 ## Phase 2: 6-Component DAG, Confidence Gate & Bandit
 
@@ -60,9 +60,9 @@ updated: 2026-12-03
 - **Deliverables:**
   - `eval/calibration.jsonl` (40 queries: 10/domain) and `eval/test.jsonl` (120 queries: 30/domain, locked)
   - `eval/train_router_a100.py` trained strictly on non-test / calibration splits
-  - Exported `backend/models/router_model.onnx` verified with `onnxruntime` CPU inference (`<8 ms`)
+  - Exported `backend/models/router_model.onnx` loaded with `onnxruntime` CPU inference (experimental; training script not in repo)
 - **Exit Verification Gate:**
-  - CPU benchmark confirms `<8 ms` inference for `router_model.onnx` and clean fallback behavior when `.onnx` is temporarily moved aside.
+  - Clean fallback behavior when `.onnx` is temporarily moved aside.
 
 ## Phase 3: Next.js Live DAG Debugger UI
 
@@ -76,14 +76,16 @@ updated: 2026-12-03
 
 ## Phase 4: Stratified Benchmark & Ablation
 
-- **Deliverables:**
-  - `eval/benchmark.py` executing the untouched 120-query `eval/test.jsonl`
-  - 6-policy comparison (`Always-Small`, `Always-Mid`, `Always-Frontier`, `Random-Router`, `NeuroRoute-Static`, `NeuroRoute-Adaptive`)
-  - Ablation: `Semantic-Router` vs. `A100-ONNX-Router`
-  - Exported `PerfGain`, `CostSave`, `Gap@Oracle`, P50/P95 latency, escalation rate, and exact input/output tokens for 3 representative scenarios
-  - Results logged in `docs/Memory.md`.
+- **Status:** `done` (2026-12-06). `111/111` backend tests; live 5-config benchmark re-run with the strict graders and published in [[Benchmarks]] (`full_neuroroute` 84.44% vs baseline 61.11% at −71% cost; evidence in [[Memory]] Phase 4 §4). The 2026-12-04 numbers came from a grader that accepted wrong answers (see [[Audit-2026-12-05]] §2.1) and are withdrawn.
+- **Delivered (as built):**
+  - `eval/run_benchmark.py` — 5-configuration ablation on the held-out 120-query `eval/test.jsonl`: `always_large_baseline`, `always_large_with_tools`, `router_only`, `router_plus_tools`, `full_neuroroute` (+ an exact-repeat workload that measures the cache separately).
+  - `eval/graders.py` strict graders; multimodal rows (synthetic fixtures, no objective gold) are reported as *not graded*.
+  - Per-query `outcomes_<config>.jsonl`, provenance (git SHA, SHA-256 of config/test/calibration/corpus, models), 95% bootstrap CIs, `--no-failover` strict mode; mock runs go to `eval/results/mock/` and can never publish `docs/Benchmarks.md`.
+  - `eval/check_gold.py` + `eval/locks.json` gold audit and dataset lock.
+  - Console **Benchmark** view reading `frontend/public/benchmark.json` (written only by a live run with `--publish-ui`).
+- **Planned but not built (stated honestly):** 6-policy comparison incl. `Random-Router`, Semantic-vs-ONNX router ablation, `Gap@Oracle`, a separate dev split / `test_v2`, hard-negative and unanswerable rows, RAG split by document group, real multimodal fixtures.
 - **Exit Verification Gate:**
-  - Zero benchmark errors, verified token accounting against `backend/data/traces.db`, reproducible summary artifacts ready for SNH'26 AI Track PPT.
+  - `pytest backend/tests` green, `python -m eval.check_gold` reports `0 problem(s)`, and `python -m eval.run_benchmark --mode live --no-failover --publish-md docs/Benchmarks.md --publish-ui frontend/public/benchmark.json` completes with `errors=0` for every configuration.
 
 ## Phase 5: Production Deployment (AWS EC2 + Cloudflare Pages)
 

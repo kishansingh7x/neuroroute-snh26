@@ -15,3 +15,10 @@ skills-lock.json
 docs/.obsidian/
 
 backend/data/qdrant_db/
+
+# Local tooling and offline smoke-test output (live benchmark results under eval/results/live/ are committed)
+.claude/
+eval/results/mock/
+eval/results/benchmark_report.json
+frontend/public/benchmark.json.tmp
+eval/results/live_run.log

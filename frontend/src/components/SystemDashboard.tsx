@@ -280,7 +280,7 @@ export function SystemDashboard({
               Pre-Router vs Total Latency (ms)
             </h2>
             <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
-              &lt;15 ms pre-router target
+              design target: pre-router &lt;15 ms
             </span>
           </div>
 

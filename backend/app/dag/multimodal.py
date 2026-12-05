@@ -21,6 +21,11 @@ class MultimodalResult:
     cost_usd: float
     provider_failover: bool
     failover_reason: str | None = None
+    cost_is_estimated: bool = False
+    attempt_count: int = 1
+    queue_wait_ms: float = 0.0
+    retry_wait_ms: float = 0.0
+    service_ms: float = 0.0
 
 
 class MultimodalHandler:
@@ -49,6 +54,11 @@ class MultimodalHandler:
                 cost_usd=resp.cost_usd,
                 provider_failover=resp.provider_failover,
                 failover_reason=resp.failover_reason,
+                cost_is_estimated=resp.cost_is_estimated,
+                attempt_count=max(1, len(resp.attempts)),
+                queue_wait_ms=resp.queue_wait_ms,
+                retry_wait_ms=resp.retry_wait_ms,
+                service_ms=resp.service_ms,
             )
 
         vision_model = self.config.tier_routing["vision"]
@@ -74,4 +84,9 @@ class MultimodalHandler:
             cost_usd=resp.cost_usd,
             provider_failover=resp.provider_failover,
             failover_reason=resp.failover_reason,
+            cost_is_estimated=resp.cost_is_estimated,
+            attempt_count=max(1, len(resp.attempts)),
+            queue_wait_ms=resp.queue_wait_ms,
+            retry_wait_ms=resp.retry_wait_ms,
+            service_ms=resp.service_ms,
         )

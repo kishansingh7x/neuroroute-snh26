@@ -8,9 +8,9 @@ tags:
   - memory
   - telemetry
   - verification
-phase: Phase 3
+phase: Phase 4
 status: done
-updated: 2026-12-03
+updated: 2026-12-06
 ---
 
 # NeuroRoute Verified Execution Memory
@@ -162,3 +162,91 @@ Observed results:
 - Env & Build Config: `.gitignore`, `frontend/.env.example`, `frontend/package.json`, `frontend/next.config.ts`, `frontend/tsconfig.json`, `frontend/postcss.config.mjs`, `frontend/eslint.config.mjs`
 - App & Libraries: `frontend/src/app/layout.tsx`, `frontend/src/app/globals.css`, `frontend/src/app/page.tsx`, `frontend/src/lib/config.ts`, `frontend/src/lib/types.ts`, `frontend/src/lib/sse.ts`
 - Components: `frontend/src/components/ConsoleApp.tsx`, `frontend/src/components/DagTracePanel.tsx`, `frontend/src/components/TelemetryInspector.tsx`, `frontend/src/components/SystemDashboard.tsx`
+
+---
+
+## Phase 4 — Benchmark Harness, Graders & Audit Fixes (`2026-12-06`)
+
+> [!success] Gate Status: PASS (live benchmark re-run, strict graders)
+> `111/111` backend tests pass, the gold audit reports `0` problems, the frontend builds cleanly, and the live
+> 5-configuration benchmark was re-run on `eval/test.jsonl` (results in §4). The earlier live benchmark
+> (2026-12-04) is **withdrawn**: its grader accepted wrong answers and one gold was wrong.
+
+### 1. Fixes (root cause → change)
+
+| Area | Root cause | Fix |
+|---|---|---|
+| Grading | substring / sorted-character matching passed "164" for `64`, "NOT 64", wrong RAG facts | `eval/graders.py`: SymPy value equivalence through the sandbox AST parser (no `eval`), bounded answer spans, form check for factor/expand, word-boundary + negation-guarded facts, every RAG fact required; multimodal = *not graded* |
+| Gold | `math_033` population variance of `[4, 8, 6, 5, 3, 4]` recorded as `17/6` | corrected to `8/3` in generator and `eval/test.jsonl`; `eval/check_gold.py` cross-checks every math gold against SymPy and every RAG figure against its supporting docs |
+| Dataset integrity | held-out split could change silently | `eval/locks.json` SHA-256 (LF-normalised) + changelog; generator reproduces all three files byte-for-byte (CR-insensitive) |
+| Corpus honesty | `doc_01`/`doc_02` stated specs for SpectoV's real DefXV product | specced device renamed to fictional `Lumora-7 (synthetic reference device)` |
+| Math tool | `solve(..., real x)` used a different Symbol → `[]`; blanket `simplify()` undid `factor()` | substitute the solve symbol; simplify numbers only |
+| CRAG index | persisted Qdrant index reused when only the doc count matched | corpus content SHA-256 stored per point; mismatch → re-index |
+| Gateway | 400/401/404 failed over silently; per-model timeout ignored; image could go to text model; truncation raised | transient-only failover, per-model timeout, vision-only failover for images, truncation retried once then flagged |
+| Gate | only checked non-empty answers; `Incorrect` retrieval escalated to a model with no evidence | truncation + deterministic number-grounding signal (`gate.min_grounded_number_ratio = 0.75`); `Incorrect` fails without escalation and the prompt asks the model not to guess |
+| Cache | 128-dim hashed bag-of-words: "Solara-9" vs "Solara-7" scored 0.97 and hit | semantic hit also requires identical salient tokens (numbers, digit-bearing identifiers, negations); calls moved off the event loop |
+| Bandit | credited the selected arm even when another node answered; rewarded the escalated answer | update only when the selected arm produced the hop-1 answer; reward its own hop-1 gate result, charge full request cost |
+| Harness | no per-query rows, no provenance, mock runs overwrote `docs/Benchmarks.md`, crashes on provider errors | `outcomes_<config>.jsonl`, git SHA + config/dataset hashes, 95% bootstrap CI, per-row error capture, `--no-failover`, mock → `eval/results/mock/` only, publishing refused for mock |
+| UI | unmeasured latency hints, "<15 ms" shown as fact, replayed chunks labelled as live tokens | behaviour-only preset hints, "design target", "replaying final answer"; new **Benchmark** view reads `frontend/public/benchmark.json` (live runs only) with an explicit empty state |
+
+### 2. Verification (commands run after the final edit)
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q -o cache_dir=.venv/.pytest_cache backend/tests
+.\.venv\Scripts\python.exe -m eval.check_gold
+.\.venv\Scripts\python.exe -m eval.run_benchmark --mode mock --no-failover
+Set-Location frontend; npx tsc --noEmit; npx eslint .; npx next build
+```
+
+Observed:
+- **pytest:** `111 passed, 35 warnings in 52.72s` (after the final grader edit; was `75 passed` before the live-run grader tests were added). The warnings are the intended config warning that Tier-3 `qwen/qwen3.8-27b` fails over to the lower-tier `gemini-3.8-flash`.
+- **check_gold:** `checked 160 rows, 0 problem(s)` (3 notes: `rag_015`/`rag_038` `2272 = 1184 + 1088`, `rag_027` `0.77 = 3.5 km × 0.22 dB/km`, verified as derived).
+- **SymPy tool vs gold (all 40 math rows):** tool solves `37`, all `37` graded correct.
+- **Mock benchmark (offline smoke test, not a quality measure):** `errors=0`, `failovers=0` in all 5 configs; `docs/Benchmarks.md` md5 unchanged before/after; tool-using configs `32.22% [23.3–42.2]` on 90 graded rows (= the SymPy-solved math rows plus 2 echo matches), echo-only configs `0.00%`, which is the expected result for echo answers.
+- **Pre-router latency on this laptop (mock run):** p50 `37.2 ms` in `full_neuroroute`, so the `<15 ms` design target is **not met here**; it is labelled a target in the UI.
+- **Frontend:** `tsc` exit `0`, `eslint` exit `0`, `next build` static export `3/3` pages; Benchmark view checked in the browser for both the populated (mock report placed in `out/` only) and empty states.
+
+### 4. Live benchmark (2026-12-05/06, Groq, failover disabled)
+
+Command (run by the user in PowerShell; outputs pasted back and kept in `eval/results/live/`):
+
+```powershell
+.\.venv\Scripts\python.exe -m eval.run_benchmark --mode live --no-failover --publish-md docs/Benchmarks.md --publish-ui frontend/public/benchmark.json
+.\.venv\Scripts\python.exe -m eval.run_benchmark --rescore eval/results/live --publish-md docs/Benchmarks.md --publish-ui frontend/public/benchmark.json
+```
+
+90 graded rows per configuration (30 factual, 30 RAG, 30 math; 30 multimodal rows are *not graded*). Brackets = 95% bootstrap CI.
+
+| Configuration | Accuracy | Excl. provider errors | Errors | P50 E2E | Cost |
+|---|---:|---:|---:|---:|---:|
+| `always_large_baseline` | 61.11% [51.1–71.1] | 67.90% [58.0–77.8] | 10 | 8641 ms | $0.1256 |
+| `always_large_with_tools` | 85.56% [77.8–92.2] | 87.50% [80.7–94.3] | 2 | 2303 ms | $0.0763 |
+| `router_only` | 63.33% [53.3–73.3] | 63.33% | 0 | 2314 ms | $0.0287 |
+| `router_plus_tools` | 86.67% [78.9–93.3] | 86.67% | 0 | 2199 ms | $0.0349 |
+| `full_neuroroute` | 84.44% [76.7–91.1] | 86.36% [78.4–93.2] | 3 | 2144 ms | $0.0364 |
+
+Reading it honestly:
+- The accuracy gain comes from **CRAG + the SymPy tool**, not from routing: `router_plus_tools` and `full_neuroroute` overlap `always_large_with_tools` within the CIs. Routing's contribution is **cost and latency**: −71% cost and ~4× lower P50 E2E than the large-model baseline at higher accuracy.
+- Per domain (`full_neuroroute` vs baseline): factual 80.0% vs 90.0%, RAG 73.3% vs 0.0%, math 100% vs 93.3%. The baseline wins factual QA; RAG questions about the private corpus are unanswerable without retrieval.
+- All 15 errors are Groq `429` on `qwen/qwen3.8-27b` (10 baseline, 2 with-tools, 3 full). Errors count as failures in the main accuracy column; the excl-errors column is reported next to it.
+- Pre-router p50 `18.84 ms` in `full_neuroroute` (design target `<15 ms` not met on this laptop). The warm-cache workload hit rate is `19.33%`.
+
+Rate-limit root cause and fix: Groq allows 8,000 TPM **per model** and reserves the full `max_completion_tokens` at admission. The gateway estimated output tokens below that and shared one Groq-wide bucket. Fixes:
+- estimate the full output budget;
+- per-model limiters (`ModelConfig.tpm_limit`/`rpm_limit`);
+- the truncation-retry budget is capped at the model's TPM;
+- `--max-retries`/`--retry-budget` are recorded in the report metadata.
+
+After the fix the 8-query live smoke run had `errors=0` in all 5 configs. The remaining 429s in the full run were not retried away.
+
+Grader changes made **after** inspecting live answers. Each was a correct answer rejected only because of its notation; all were applied to every configuration and come with must-fail tests:
+- typography: NNBSP, non-breaking hyphens, `299 792`, `**bold**` values, `ranked`/`ranks`, unit abbreviations, `\boxed{}`, digits inside identifiers (`IPv4`);
+- LaTeX/Unicode math: `\frac`/`\tfrac`, `\sqrt`, `√`, `e^{3x}`, `\sec^2 x`, `\cos 2x`, superscripts `²`/`⁷`, `×`/`·`;
+- answer forms: `\approx`, `\quad (x \neq 4)`, `+ O(x^4)`, the last `\boxed{}` anywhere, the opening line when the answer leads with its result, and `x = 4` / `y = 3` on separate lines.
+
+`regrade_diff` over the saved answers after the final grader edit: **38 → pass, 0 → fail**. Every flip was read by hand, and the genuinely wrong answer `math_020` (the model read `log(x, 2)` as base x) still fails. The re-grade raised the **baseline** from 43.33% to 61.11%, so NeuroRoute's lead shrank. That is the honest number.
+
+### 5. Not done (open items)
+
+- Dev split / `test_v2`, hard negatives, unanswerable rows, RAG split by document group, real multimodal fixtures.
+- ONNX router training script is not in the repo; `requirements.txt` is unpinned; CORS defaults to `*`; no media size cap.

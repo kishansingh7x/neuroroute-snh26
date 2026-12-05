@@ -142,6 +142,7 @@ class TelemetryRecorder:
         cache_hit: bool = False,
         provider_failover: bool = False,
         extra_attributes: dict[str, Any] | None = None,
+        error_message: str | None = None,
     ) -> None:
         attrs: dict[str, Any] = {
             "neuroroute.trace_id": app_trace_id,
@@ -158,15 +159,16 @@ class TelemetryRecorder:
         }
         if extra_attributes:
             attrs.update(extra_attributes)
-        with self.span(span_name, attrs):
-            pass
+        with self.span(span_name, attrs) as current:
+            if error_message:
+                current.set_status(Status(StatusCode.ERROR, error_message))
 
     def fetch_spans(self, app_trace_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
         with sqlite3.connect(self.db_path, timeout=10.0) as conn:
             conn.row_factory = sqlite3.Row
             if app_trace_id is not None:
                 rows = conn.execute(
-                    "SELECT * FROM otel_spans WHERE json_extract(attributes_json, '$.\"neuroroute.trace_id\"') = ? ORDER BY created_at DESC LIMIT ?",
+                    """SELECT * FROM otel_spans WHERE json_extract(attributes_json, '$."neuroroute.trace_id"') = ? ORDER BY created_at DESC LIMIT ?""",
                     (app_trace_id, limit),
                 ).fetchall()
             else:

@@ -25,11 +25,12 @@ import type {
   RouteDecisionEvent,
   SseEventRecord,
 } from "@/lib/types";
+import { BenchmarkView } from "./BenchmarkView";
 import { DagTracePanel } from "./DagTracePanel";
 import { SystemDashboard } from "./SystemDashboard";
 import { TelemetryInspector } from "./TelemetryInspector";
 
-type ConsoleView = "console" | "telemetry";
+type ConsoleView = "console" | "telemetry" | "benchmark";
 
 interface AttachmentMeta {
   fileName: string;
@@ -121,7 +122,7 @@ export function ConsoleApp() {
     const syncFromUrl = () => {
       const params = new URLSearchParams(window.location.search);
       const v = params.get("view");
-      setView(v === "telemetry" ? "telemetry" : "console");
+      setView(v === "telemetry" || v === "benchmark" ? v : "console");
     };
     syncFromUrl();
     window.addEventListener("popstate", syncFromUrl);
@@ -439,11 +440,27 @@ export function ConsoleApp() {
           >
             Telemetry &amp; Bandit
           </button>
+          <button
+            type="button"
+            aria-pressed={view === "benchmark"}
+            onClick={() => switchView("benchmark")}
+            className={`px-2.5 py-1 text-[12px] font-medium transition-colors duration-120 ${
+              view === "benchmark"
+                ? "bg-[#181D24] text-[#38BDF8]"
+                : "text-[#94A3B8] hover:bg-[#181D24] hover:text-[#E6EDF3]"
+            }`}
+          >
+            Benchmark
+          </button>
         </nav>
       </header>
 
       {/* Main Content */}
-      {view === "telemetry" ? (
+      {view === "benchmark" ? (
+        <main className="flex min-h-0 flex-1 flex-col">
+          <BenchmarkView />
+        </main>
+      ) : view === "telemetry" ? (
         <main className="flex min-h-0 flex-1 flex-col">
           <SystemDashboard
             health={health}

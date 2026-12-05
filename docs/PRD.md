@@ -20,14 +20,14 @@ updated: 2026-12-03
 
 ## 1. Problem Statement
 
-Single-model inference stacks force a fixed trade-off: small models fail on multi-hop reasoning, symbolic math, and multimodal verification, while frontier models waste latency and token budget on trivial queries. NeuroRoute replaces static single-LLM routing with a **6-component dynamic execution DAG** driven by a zero-LLM pre-router (`<15 ms`), multi-signal confidence gating, bounded escalation (`max_hops = 2`), and an online contextual bandit that adapts routing policies from verified execution outcomes.
+Single-model inference stacks force a fixed trade-off: small models fail on multi-hop reasoning, symbolic math, and multimodal verification, while frontier models waste latency and token budget on trivial queries. NeuroRoute replaces static single-LLM routing with a **6-component dynamic execution DAG** driven by a zero-LLM pre-router (`<15 ms` design target; measured p50 18.8 ms, see [[Benchmarks]]), multi-signal confidence gating, bounded escalation (`max_hops = 2`), and an online contextual bandit that adapts routing policies from verified execution outcomes.
 
 ## 2. Target Users & Evaluators
 
 | Stakeholder | Primary Need | Key Interface |
 |---|---|---|
 | **SNH-26 Judges (AI Track)** | Verifiable `PerfGain`, `CostSave`, `Gap@Oracle`, exact token accounting across 3 scenarios, live non-mocked DAG execution | Benchmark CLI report + Next.js DAG debugger |
-| **Wearable / Edge Client (SpectoV DefXV)** | Sub-500 ms multimodal (vision/audio) & factual responses under tight latency budgets | `POST /v1/infer` (`Edge / Low-Latency` preset) |
+| **Wearable / Edge Client (AR glasses)** | Sub-500 ms multimodal (vision/audio) & factual responses under tight latency budgets | `POST /v1/infer` (`Edge / Low-Latency` preset) |
 | **Platform Engineers / Operators** | Inspectable per-hop routing rationale, OTel GenAI spans, cross-provider failover, zero cold-start deployment | Telemetry inspector + `backend/data/traces.db` |
 
 ### SNH-AI-02 Judging Rubric Alignment
@@ -35,7 +35,7 @@ Single-model inference stacks force a fixed trade-off: small models fail on mult
 | Criterion | Weight | Architectural Anchor |
 |---|---|---|
 | Technical Implementation | 25% | 6-component DAG, ONNX + semantic pre-router, CRAG, sandboxed SymPy, SQLite/OTel traces |
-| Innovation | 20% | Zero-LLM `<15 ms` hybrid routing, multi-signal gate, LinUCB/Thompson online bandit |
+| Innovation | 20% | Zero-LLM hybrid routing (`<15 ms` design target), multi-signal gate, LinUCB/Thompson online bandit |
 | Problem Solving / Impact | 20% | Quantified `CostSave` & `PerfGain` over static baselines across 120 held-out test queries |
 | User Experience | 15% | Real-time SSE DAG trace console ([[Design]]), wearable-aware budget presets |
 | Scalability | 10% | Persistent EC2 SSD Qdrant/SQLite/ONNX + Cloudflare Pages static edge UI + provider failover |
@@ -52,9 +52,9 @@ Exceeds the 3-component minimum with six distinct, composable execution nodes:
 5. **Sandboxed SymPy / AST Math Evaluator:** Deterministic symbolic and numeric math execution without raw `eval()` or `exec()`.
 6. **Multimodal Vision/Audio Handler + Cross-Model Verifier:** Audio transcription via Groq `whisper-large-v3-turbo`, vision handling via Google AI Studio `gemini-3.8-flash`, and cross-model output verification for high-risk paths.
 
-### FR-2: Zero-LLM Pre-Router (`<15 ms`)
-- **Stage A — Deterministic Guards (`<2 ms`):** Regex, AST structure checks, and MIME type inspection (audio/image/math/trivial patterns).
-- **Stage B — Semantic + Learned Routing:** Aurelio Labs `semantic-router[fastembed]` (`BAAI/bge-small-en-v1.5` + BM25) paired with an optional custom DGX A100-trained ONNX complexity classifier (`backend/models/router_model.onnx`, `<8 ms` CPU inference via `onnxruntime`).
+### FR-2: Zero-LLM Pre-Router (`<15 ms` design target)
+- **Stage A — Deterministic Guards (`<2 ms` target):** Regex, AST structure checks, and MIME type inspection (audio/image/math/trivial patterns).
+- **Stage B — Semantic + Learned Routing:** Aurelio Labs `semantic-router[fastembed]` (`BAAI/bge-small-en-v1.5` + BM25) paired with an optional ONNX complexity classifier (**experimental, not evaluated**: its training script and data are not in the repo; the semantic router is the evaluated path) (`backend/models/router_model.onnx`, CPU inference via `onnxruntime`).
 - **Graceful Fallback:** If `backend/models/router_model.onnx` is absent on disk, the router automatically falls back to `semantic-router` embeddings without failing startup.
 - **Strict Calibration Isolation:** Router thresholds and `.fit()` calibration run strictly on `eval/calibration.jsonl`—never on route utterances or `eval/test.jsonl`.
 
@@ -76,13 +76,13 @@ Exceeds the 3-component minimum with six distinct, composable execution nodes:
 - Automatic cross-provider failover between **Groq Cloud** (`openai/gpt-oss-20b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-120b`, `whisper-large-v3-turbo`) and **Google AI Studio** (`gemini-3.8-flash`, `gemini-3.5-flash-lite`).
 
 ### FR-6: Budget & Wearable-Aware Presets
-- **`Edge / Low-Latency`:** ~120–500 ms target profile tuned for AR/smart glasses (e.g., SpectoV DefXV) handling vision/audio and fast queries.
+- **`Edge / Low-Latency`:** ~120–500 ms target profile tuned for AR/smart glasses (e.g., AR smart glasses) handling vision/audio and fast queries.
 - **`Balanced`:** ~600 ms target profile combining Hybrid RAG + Tier 2 Mid LLM.
 - **`High-Assurance`:** ~2.5 s target profile enabling Tier 3 reasoning + cross-model verification.
 
 ## 4. Quantitative Targets & Benchmark Protocol
 
-- **Pre-Router Overhead:** `<15 ms` total (`<2 ms` deterministic guards, `<8 ms` ONNX CPU inference).
+- **Pre-Router Overhead:** design target `<15 ms` total (`<2 ms` guards, `<8 ms` ONNX). Not met on the dev laptop: measured p50 18.8 ms, see [[Benchmarks]].
 - **Stratified Evaluation Dataset (160 queries, 40/domain):**
   - 40 Easy Factual QA
   - 40 Multi-Hop Document RAG (grounded in `backend/data/corpus.jsonl`)
@@ -95,7 +95,7 @@ Exceeds the 3-component minimum with six distinct, composable execution nodes:
 
 ## 5. Non-Goals
 
-- Training or fine-tuning base foundation LLMs (only the lightweight ONNX complexity classifier is trained on DGX A100).
+- Training or fine-tuning base foundation LLMs (the only trained artifact is the optional, experimental ONNX complexity classifier).
 - Multi-tenant SaaS billing, user authentication, or third-party OAuth portals.
 - Unbounded agentic loops (`max_hops > 2` is explicitly disallowed).
 - Hardcoded prompt-to-answer lookup tables or benchmark overfitting on `eval/test.jsonl`.

@@ -10,7 +10,7 @@ tags:
 phase: Phase 0
 status: done
 gate: Repository layout, DAG stages, and API/SSE contracts defined
-updated: 2026-12-03
+updated: 2026-12-06
 ---
 
 # NeuroRoute Inference Engine — System Architecture
@@ -23,22 +23,25 @@ updated: 2026-12-03
 1. **Ingress & Cache Lookup (`POST /v1/infer`):**
    - Validates payload via Pydantic v2 (`query`, `preset`, optional `media` MIME/base64, `session_id`, `stream`).
    - Checks SQLite prompt-hash replay cache (`backend/data/traces.db`) and category-aware semantic cache. Cache hits return immediately with `cache_hit: true` and emit an OTel span.
-2. **Zero-LLM Pre-Router (`<15 ms`):**
-   - **Deterministic Guards (`<2 ms`):** Regex/AST math detection, MIME inspection for image/audio payloads, and trivial-pattern guards.
-   - **Complexity & Domain Scoring:** Aurelio Labs `semantic-router[fastembed]` (`BAAI/bge-small-en-v1.5` + BM25) combined with `backend/models/router_model.onnx` (`onnxruntime` CPU `<8 ms`). Automatically degrades to `semantic-router` embeddings if `.onnx` is missing.
+2. **Zero-LLM Pre-Router (`<15 ms` design target; measured p50 18.8 ms, see [[Benchmarks]]):**
+   - **Deterministic Guards (`<2 ms` target):** Regex/AST math detection, MIME inspection for image/audio payloads, and trivial-pattern guards.
+   - **Complexity & Domain Scoring:** Aurelio Labs `semantic-router[fastembed]` (`BAAI/bge-small-en-v1.5` + BM25) combined with `backend/models/router_model.onnx` (`onnxruntime` CPU; **experimental, not evaluated**: no training script or data in the repo). Automatically degrades to `semantic-router` embeddings if `.onnx` is missing.
 3. **Contextual Bandit Policy Selection:**
    - LinUCB / Thompson Sampling selects the initial execution arm conditioned on query features, complexity score, and preset $\lambda$ (`Score = lambda * quality_reward - normalized_cost`).
 4. **Conditional DAG Execution Branches (6 Components):**
    - **SymPy/AST Math Evaluator:** Sandboxed AST parsing + `sympy` symbolic/numeric execution.
    - **Hybrid Qdrant + CRAG Branch:** Dense + sparse retrieval from embedded Qdrant (`backend/data/qdrant_db`, `corpus.jsonl`) followed by CRAG chunk grading (`Correct`, `Incorrect`, `Ambiguous`).
-   - **Multimodal Handler:** Audio via Groq `whisper-large-v3-turbo`; image/vision via Google AI Studio `gemini-3.8-flash`.
-   - **LLM Tiers (`1 -> 2 -> 3`):** Executed through the resilient multi-provider gateway (Groq Cloud primary for `openai/gpt-oss-20b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-120b`, `whisper-large-v3-turbo`; Google AI Studio `gemini-3.5-flash-lite` for Tier 1 failover and `gemini-3.8-flash` for Tier 2/3 failover and vision).
+   - **Multimodal Handler:** Audio via Groq `whisper-large-v3-turbo`; image/vision via the model in `tier_routing.vision` (Google AI Studio). Image requests only ever fail over to vision-capable models.
+   - **LLM Tiers (`1 -> 2 -> 3`):** Model IDs come from `tier_routing` in `backend/config.json` (Groq Cloud primary). The gateway spans **three providers** (Groq Cloud, Google AI Studio, NVIDIA NIM); every model names its own `failover_model` / `rate_limit_failover_model` in config.
+   - **Failover policy:** only transient errors (`429`, `5xx`, timeout) fail over. Config/auth errors (`400`, `401`, `404`) and parse errors raise immediately, so a broken key or retired model is visible instead of being silently answered by another model. A truncated answer (`finish_reason=length`) is retried once on the same model with a doubled budget, then returned flagged `truncated` (the gate fails it).
 5. **Multi-Signal Confidence Gate & Bounded Escalation (`max_hops = 2`):**
-   - Aggregates tool exit code, Pydantic v2 schema validity, CRAG grade, and router probability margin.
-   - If gate fails and `hop < max_hops`, escalates to the next tier or triggers the Cross-Model Verifier (`High-Assurance` or high-risk paths).
+   - Aggregates tool exit code, answer validity, truncation, CRAG grade, router probability margin and, for retrieval answers, a deterministic **grounding** check: the figures an answer states must appear in (or be a sum/difference/product of figures in) the retrieved context or the question (`gate.min_grounded_number_ratio`).
+   - If the gate fails and `hop < max_hops`, escalates to the next tier or triggers the Cross-Model Verifier (`High-Assurance` or high-risk paths). CRAG `Incorrect` (no relevant evidence) fails the gate **without** escalation: a larger model cannot supply missing evidence, and the model is told to say the knowledge base has no information rather than guess.
 6. **Telemetry, Bandit Update & Response Emission:**
-   - Records OpenTelemetry GenAI spans (`gen_ai.request.model`, `input_tokens`, `output_tokens`, `latency_ms`, `cost_usd`) to `backend/data/traces.db`.
-   - Updates contextual bandit weights from verified outcome signals and closes the SSE stream.
+   - Records OpenTelemetry GenAI spans (`gen_ai.request.model`, `input_tokens`, `output_tokens`, `latency_ms`, `cost_usd`, `neuroroute.truncated`, `neuroroute.router_source`) to `backend/data/traces.db`.
+   - Updates the bandit only when its chosen arm actually produced the hop-1 answer (not when SymPy, multimodal or a RAG/edge override answered), rewarding that arm's own hop-1 gate result and charging the full request cost.
+   - Caches only answers that passed the gate and were never truncated. A semantic cache hit additionally requires identical salient tokens (numbers, identifiers such as `Solara-9`, negations), so a near-identical question about a different entity is never served another entity's answer.
+   - Unexpected exceptions end the SSE stream with a redacted `INTERNAL_ERROR` event (details only in server logs).
 
 ## 2. Repository Folder Tree
 
@@ -64,7 +67,7 @@ neuroroute-snh26/
 │   │   ├── config.py              # Typed loader for backend/config.json + .env
 │   │   ├── schemas.py             # Pydantic v2 request/response/SSE models
 │   │   ├── router/
-│   │   │   ├── guards.py          # <2 ms regex/AST/MIME deterministic guards
+│   │   │   ├── guards.py          # regex/AST/MIME deterministic guards
 │   │   │   ├── semantic.py        # semantic-router[fastembed] (bge-small-en-v1.5 + BM25)
 │   │   │   ├── onnx_clf.py        # onnxruntime wrapper with graceful fallback
 │   │   │   └── bandit.py          # LinUCB / Thompson Sampling online policy optimizer
@@ -76,22 +79,27 @@ neuroroute-snh26/
 │   │   │   ├── multimodal.py      # Whisper audio + Vision handler
 │   │   │   └── verifier.py        # Cross-model verifier
 │   │   ├── gateway/
-│   │   │   ├── providers.py       # Groq Cloud + Google AI Studio client + auto failover
+│   │   │   ├── providers.py       # Groq Cloud + Google AI Studio + NVIDIA NIM client, transient-only failover
 │   │   │   └── cache.py           # SQLite prompt-hash + category-aware semantic cache
 │   │   └── telemetry/
 │   │       └── otel.py            # OpenTelemetry GenAI spans -> SQLite traces.db
 │   ├── models/
-│   │   └── router_model.onnx      # DGX A100-trained complexity classifier (optional at runtime)
+│   │   └── router_model.onnx      # experimental complexity classifier (optional at runtime, not evaluated)
 │   ├── data/
 │   │   ├── corpus.jsonl           # RAG knowledge corpus
 │   │   ├── qdrant_db/             # Persistent embedded Qdrant storage
 │   │   └── traces.db              # SQLite telemetry, cache, and bandit state
 │   └── tests/
 ├── eval/
+│   ├── build_dataset.py           # deterministic generator for corpus + 40/120 split (seeded from config)
 │   ├── calibration.jsonl          # 40 queries (10/domain) — router .fit() & warm-start ONLY
-│   ├── test.jsonl                 # 120 queries (30/domain) — untouched until final benchmark
-│   ├── train_router_a100.py       # DGX A100 ONNX classifier training + export script
-│   └── benchmark.py               # 6-policy runner + ONNX vs Semantic ablation
+│   ├── test.jsonl                 # 120 queries (30/domain) — held out; SHA-256 locked in locks.json
+│   ├── locks.json                 # dataset hashes + changelog of every deliberate correction
+│   ├── graders.py                 # strict answer graders (SymPy equivalence, negation-guarded facts)
+│   ├── check_gold.py              # gold audit: SymPy cross-check, corpus support, lock verification
+│   ├── run_benchmark.py           # 5-config ablation, per-query outcomes, provenance, bootstrap CIs
+│   └── results/<mode>/            # benchmark_report.json, Benchmarks.md, outcomes_<config>.jsonl
+│   # (The ONNX router in backend/models/ was trained outside this repo; its training script is not included.)
 ├── frontend/
 │   ├── next.config.ts             # output: 'export' for Cloudflare Pages
 │   ├── package.json
@@ -107,7 +115,7 @@ neuroroute-snh26/
 | Layer | Technologies | Notes |
 |---|---|---|
 | **Backend API & Validation** | `FastAPI`, `Uvicorn`, `Pydantic v2` | Async SSE streaming, strict boundary validation |
-| **Pre-Router & Embeddings** | `onnxruntime`, `semantic-router[fastembed]` | `BAAI/bge-small-en-v1.5` + BM25, `<15 ms` pre-routing |
+| **Pre-Router & Embeddings** | `onnxruntime`, `semantic-router[fastembed]` | `BAAI/bge-small-en-v1.5` + BM25 pre-routing (`<15 ms` target, 18.8 ms p50 measured) |
 | **Vector Store & Retrieval** | `qdrant-client[fastembed]` | Local embedded persistent storage (`backend/data/qdrant_db`) |
 | **Symbolic Tooling** | `sympy`, Python `ast` | Sandboxed AST-validated symbolic/numeric evaluation |
 | **Observability & Storage** | `opentelemetry-api`, `SQLite` | GenAI spans (`gen_ai.request.model`, tokens, `latency_ms`, `cost_usd`) |
@@ -118,7 +126,7 @@ neuroroute-snh26/
 
 ```mermaid
 flowchart LR
-    U[Browser / DefXV Client] -->|HTTPS Static Assets| CF["Cloudflare Pages\n(kishansingh7x/neuroroute-snh26)"]
+    U[Browser / Wearable Client] -->|HTTPS Static Assets| CF["Cloudflare Pages\n(kishansingh7x/neuroroute-snh26)"]
     U -->|HTTPS + SSE via NEXT_PUBLIC_API_URL| CADDY["Caddy / Nginx Reverse Proxy\nAWS EC2 t3.medium (Ubuntu 24.04)"]
     CADDY --> API["FastAPI + Uvicorn Container"]
     API --> ONNX["backend/models/router_model.onnx\n(Local SSD)"]
@@ -152,7 +160,7 @@ flowchart LR
 
 | Event Name | Payload Fields | Purpose |
 |---|---|---|
-| `route_decision` | `trace_id`, `pre_router_ms`, `router_source` (`onnx` \| `semantic` \| `guard`), `complexity_score`, `bandit_arm`, `preset` | Emitted immediately after `<15 ms` pre-router + bandit selection |
+| `route_decision` | `trace_id`, `pre_router_ms`, `router_source` (`onnx` \| `semantic` \| `guard`), `complexity_score`, `bandit_arm`, `preset` | Emitted immediately after pre-router + bandit selection |
 | `node_start` | `trace_id`, `hop`, `node_id`, `provider`, `model` | Signals entry into one of the 6 DAG components |
 | `node_complete` | `trace_id`, `hop`, `node_id`, `latency_ms`, `status`, `crag_grade` (optional), `tool_exit_code` (optional) | Reports node completion and raw verification signals |
 | `gate_check` | `trace_id`, `hop`, `passed`, `signals` (`schema_valid`, `tool_ok`, `crag_grade`, `margin`), `escalate_to` (nullable) | Multi-signal confidence gate verdict (`max_hops = 2`) |

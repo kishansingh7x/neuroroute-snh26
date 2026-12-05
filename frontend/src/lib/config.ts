@@ -27,9 +27,10 @@ export const PRESET_OPTIONS: ReadonlyArray<{
   label: string;
   hint: string;
 }> = [
-  { id: "edge_low_latency", label: "Edge / Low-Latency", hint: "~120-500 ms" },
-  { id: "balanced", label: "Balanced", hint: "~600-1200 ms" },
-  { id: "high_assurance", label: "High-Assurance", hint: "~2.5 s + Verifier" },
+  // Hints describe behaviour only; latency targets live in backend/config.json and are not enforced.
+  { id: "edge_low_latency", label: "Edge / Low-Latency", hint: "Smallest tier first, no verifier" },
+  { id: "balanced", label: "Balanced", hint: "Router-picked tier, escalates on gate failure" },
+  { id: "high_assurance", label: "High-Assurance", hint: "Larger tiers + cross-model verifier" },
 ];
 
 export interface SamplePrompt {
@@ -52,7 +53,7 @@ export const SAMPLE_PROMPTS: readonly SamplePrompt[] = [
     domain: "multi_hop_rag",
     label: "Multi-Hop RAG",
     preset: "balanced",
-    query: "How do DefXV waveguide FOV and BLE packet limits constrain wearable audio streaming?",
+    query: "How do Lumora-7 waveguide FOV and BLE packet limits constrain wearable audio streaming?",
   },
   {
     domain: "math_symbolic",

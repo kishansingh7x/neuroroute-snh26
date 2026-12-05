@@ -18,6 +18,17 @@ from backend.app.router.semantic import SemanticDomainRouter
 from backend.app.schemas import MediaAttachment, RouterSource
 
 
+_CANONICAL_DOMAIN = {
+    "factual_qa": "factual_qa",
+    "fast_chat": "factual_qa",
+    "math_symbolic": "math_symbolic",
+    "symbolic_math": "math_symbolic",
+    "rag_multihop": "rag_multihop",
+    "rag_doc": "rag_multihop",
+    "multimodal_high_risk": "multimodal_high_risk",
+    "multimodal_reasoning": "multimodal_high_risk",
+}
+
 _DOMAIN_TO_COMPLEXITY = {
     "factual_qa": 0.18,
     "fast_chat": 0.18,
@@ -154,7 +165,8 @@ class OnnxComplexityClassifier:
         top_conf = float(probs[top_idx])
         second_conf = float(probs[second_idx]) if len(order) > 1 else 0.0
         margin = max(0.0, round(top_conf - second_conf, 4))
-        domain = self.labels[top_idx] if top_idx < len(self.labels) else self.labels[0]
+        raw_domain = self.labels[top_idx] if top_idx < len(self.labels) else self.labels[0]
+        domain = _CANONICAL_DOMAIN.get(raw_domain, raw_domain)
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
         return domain, round(top_conf, 4), margin, latency_ms
 

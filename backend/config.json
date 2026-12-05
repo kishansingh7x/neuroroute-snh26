@@ -2,35 +2,42 @@
   "service": {
     "name": "neuroroute-inference-engine",
     "version": "0.1.0",
-    "max_hops": 2
+    "max_hops": 2,
+    "request_timeout_seconds": 60.0
   },
   "providers": {
     "groq": {
       "base_url": "https://api.groq.com/openai/v1",
       "api_key_env": "GROQ_API_KEY",
       "timeout_seconds": 12.0,
-      "max_retries": 1,
+      "max_retries": 2,
       "tpm_limit": 8000,
       "tpm_burst": 8000,
-      "tpm_enabled": true
+      "tpm_enabled": false,
+      "rpm_limit": 28,
+      "retry_budget_seconds": 3.0
     },
     "google_ai_studio": {
       "base_url": "https://generativelanguage.googleapis.com/v1beta",
       "api_key_env": "GEMINI_API_KEY",
       "timeout_seconds": 15.0,
-      "max_retries": 1,
-      "tpm_limit": null,
-      "tpm_burst": null,
-      "tpm_enabled": false
+      "max_retries": 2,
+      "tpm_limit": 250000,
+      "tpm_burst": 250000,
+      "tpm_enabled": true,
+      "rpm_limit": 28,
+      "retry_budget_seconds": 3.0
     },
     "nvidia_nim": {
       "base_url": "https://integrate.api.nvidia.com/v1",
       "api_key_env": "NVIDIA_API_KEY",
       "timeout_seconds": 25.0,
-      "max_retries": 1,
-      "tpm_limit": null,
-      "tpm_burst": null,
-      "tpm_enabled": false
+      "max_retries": 2,
+      "tpm_limit": 250000,
+      "tpm_burst": 250000,
+      "tpm_enabled": true,
+      "rpm_limit": 36,
+      "retry_budget_seconds": 3.0
     }
   },
   "models": {
@@ -38,90 +45,172 @@
       "provider": "groq",
       "tier": "tier_1_small",
       "role": "fast_chat",
-      "input_per_1m_usd": 0.10,
-      "output_per_1m_usd": 0.50,
-      "timeout_seconds": 10.0,
+      "input_per_1m_usd": 0.17,
+      "output_per_1m_usd": 0.36,
+      "timeout_seconds": 20.0,
       "failover_model": "gemini-3.5-flash-lite",
-      "rate_limit_failover_model": "deepseek-ai/deepseek-v4.1-flash"
+      "rate_limit_failover_model": "nvidia/nemotron-3.5-bolt-e4b",
+      "max_completion_tokens": 2048,
+      "allowed_reasoning_efforts": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "reasoning_effort": "low",
+      "max_completion_tokens_cap": 4096,
+      "pricing_basis": "per_token",
+      "price_source_url": "https://console.groq.com/docs/models",
+      "price_retrieved_at": "2026-12-03",
+      "temperature": 0.2,
+      "tpm_limit": 8000
     },
     "qwen/qwen3.8-27b": {
       "provider": "groq",
-      "tier": "tier_2_mid",
-      "role": "balanced_reasoning",
-      "input_per_1m_usd": 0.25,
-      "output_per_1m_usd": 0.75,
-      "timeout_seconds": 15.0,
+      "tier": "tier_3_frontier",
+      "role": "frontier_reasoning",
+      "input_per_1m_usd": 0.8,
+      "output_per_1m_usd": 4.0,
+      "timeout_seconds": 30.0,
       "failover_model": "gemini-3.8-flash",
-      "rate_limit_failover_model": "deepseek-ai/deepseek-v4.1-flash"
+      "rate_limit_failover_model": null,
+      "max_completion_tokens": 4096,
+      "allowed_reasoning_efforts": [
+        "none",
+        "default",
+        "low",
+        "medium",
+        "high"
+      ],
+      "reasoning_effort": "medium",
+      "max_completion_tokens_cap": 8192,
+      "pricing_basis": "per_token",
+      "price_source_url": "https://console.groq.com/docs/models",
+      "price_retrieved_at": "2026-12-03",
+      "temperature": 0.2,
+      "tpm_limit": 8000
     },
     "openai/gpt-oss-120b": {
       "provider": "groq",
-      "tier": "tier_3_frontier",
-      "role": "frontier_reasoning",
-      "input_per_1m_usd": 0.60,
-      "output_per_1m_usd": 1.80,
-      "timeout_seconds": 25.0,
+      "tier": "tier_2_mid",
+      "role": "balanced_reasoning",
+      "input_per_1m_usd": 0.33,
+      "output_per_1m_usd": 0.71,
+      "timeout_seconds": 30.0,
       "failover_model": "gemini-3.8-flash",
-      "rate_limit_failover_model": "deepseek-ai/deepseek-v4.1-flash"
+      "rate_limit_failover_model": null,
+      "max_completion_tokens": 4096,
+      "allowed_reasoning_efforts": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "reasoning_effort": "medium",
+      "max_completion_tokens_cap": 8192,
+      "pricing_basis": "per_token",
+      "price_source_url": "https://console.groq.com/docs/models",
+      "price_retrieved_at": "2026-12-03",
+      "temperature": 0.2,
+      "tpm_limit": 8000
     },
     "whisper-large-v3-turbo": {
       "provider": "groq",
       "tier": "multimodal_audio",
       "role": "audio_transcription",
       "input_per_1m_usd": 0.04,
-      "output_per_1m_usd": 0.00,
+      "output_per_1m_usd": 0.0,
       "timeout_seconds": 15.0,
-      "failover_model": "gemini-3.8-flash",
-      "rate_limit_failover_model": "gemini-3.8-flash"
+      "failover_model": "gemini-3.5-flash-lite",
+      "rate_limit_failover_model": "gemini-3.5-flash-lite",
+      "max_completion_tokens": 2048,
+      "allowed_reasoning_efforts": [],
+      "reasoning_effort": null,
+      "pricing_basis": "per_audio_second",
+      "audio_per_hour_usd": 0.04,
+      "price_source_url": "https://console.groq.com/docs/speech-to-text",
+      "price_retrieved_at": "2026-12-03"
     },
     "gemini-3.5-flash-lite": {
-      "provider": "google_ai_studio",
-      "tier": "tier_1_small_failover",
-      "role": "fast_chat_failover",
-      "input_per_1m_usd": 0.075,
-      "output_per_1m_usd": 0.30,
-      "timeout_seconds": 12.0,
-      "failover_model": "openai/gpt-oss-20b",
-      "rate_limit_failover_model": "deepseek-ai/deepseek-v4.1-flash"
-    },
-    "gemini-3.8-flash": {
       "provider": "google_ai_studio",
       "tier": "tier_2_3_failover_vision",
       "role": "vision_and_reasoning",
       "input_per_1m_usd": 0.15,
-      "output_per_1m_usd": 0.60,
-      "timeout_seconds": 20.0,
+      "output_per_1m_usd": 0.6,
+      "timeout_seconds": 15.0,
       "failover_model": "qwen/qwen3.8-27b",
-      "rate_limit_failover_model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
-    },
-    "deepseek-ai/deepseek-v4.1-flash": {
-      "provider": "nvidia_nim",
-      "tier": "nim_text_failover",
-      "role": "universal_text_failover",
-      "input_per_1m_usd": 0.14,
-      "output_per_1m_usd": 0.42,
-      "timeout_seconds": 20.0,
-      "failover_model": null,
-      "rate_limit_failover_model": null
+      "rate_limit_failover_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "max_completion_tokens": 2048,
+      "allowed_reasoning_efforts": [],
+      "reasoning_effort": null,
+      "max_completion_tokens_cap": 8192,
+      "thinking_level": "minimal",
+      "pricing_basis": "per_token",
+      "price_source_url": "https://ai.google.dev/pricing",
+      "price_retrieved_at": "2026-12-03",
+      "temperature": 0.2
     },
     "nvidia/nemotron-3.5-super-vl-120b-a12b": {
       "provider": "nvidia_nim",
       "tier": "nim_vision_failover",
       "role": "universal_vision_failover",
       "input_per_1m_usd": 0.35,
-      "output_per_1m_usd": 0.90,
+      "output_per_1m_usd": 0.9,
       "timeout_seconds": 25.0,
       "failover_model": null,
-      "rate_limit_failover_model": null
+      "rate_limit_failover_model": null,
+      "max_completion_tokens": 2048,
+      "allowed_reasoning_efforts": [],
+      "reasoning_effort": null,
+      "max_completion_tokens_cap": 4096,
+      "pricing_basis": "imputed_free_tier",
+      "price_source_url": "https://build.nvidia.com/explore/discover",
+      "price_retrieved_at": "2026-12-03",
+      "temperature": 0.2
+    },
+    "nvidia/nemotron-3.5-bolt-e4b": {
+      "provider": "nvidia_nim",
+      "tier": "nim_text_failover",
+      "role": "universal_text_failover",
+      "input_per_1m_usd": 0.14,
+      "output_per_1m_usd": 0.42,
+      "timeout_seconds": 25.0,
+      "failover_model": "gemini-3.5-flash-lite",
+      "rate_limit_failover_model": null,
+      "max_completion_tokens": 2048,
+      "allowed_reasoning_efforts": [],
+      "reasoning_effort": null,
+      "max_completion_tokens_cap": 4096,
+      "pricing_basis": "imputed_free_tier",
+      "price_source_url": "https://build.nvidia.com/explore/discover",
+      "price_retrieved_at": "2026-12-03",
+      "temperature": 0.2
+    },
+    "gemini-3.8-flash": {
+      "provider": "google_ai_studio",
+      "tier": "multimodal_vision",
+      "role": "vision_multimodal",
+      "input_per_1m_usd": 0.3,
+      "output_per_1m_usd": 1.2,
+      "timeout_seconds": 15.0,
+      "failover_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "rate_limit_failover_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "max_completion_tokens": 2048,
+      "allowed_reasoning_efforts": [],
+      "reasoning_effort": null,
+      "max_completion_tokens_cap": 8192,
+      "thinking_level": "minimal",
+      "pricing_basis": "per_token",
+      "price_source_url": "https://ai.google.dev/pricing",
+      "price_retrieved_at": "2026-12-03",
+      "temperature": 0.2
     }
   },
   "tier_routing": {
     "tier_1_small": "openai/gpt-oss-20b",
-    "tier_2_mid": "qwen/qwen3.8-27b",
-    "tier_3_frontier": "openai/gpt-oss-120b",
+    "tier_2_mid": "openai/gpt-oss-120b",
+    "tier_3_frontier": "qwen/qwen3.8-27b",
     "audio": "whisper-large-v3-turbo",
-    "vision": "gemini-3.8-flash",
-    "nim_text_failover": "deepseek-ai/deepseek-v4.1-flash",
+    "vision": "gemini-3.5-flash-lite",
+    "nim_text_failover": "nvidia/nemotron-3.5-bolt-e4b",
     "nim_vision_failover": "nvidia/nemotron-3.5-super-vl-120b-a12b"
   },
   "presets": {
@@ -176,7 +265,9 @@
   },
   "gate": {
     "min_router_margin": 0.12,
-    "min_answer_chars": 1
+    "min_answer_chars": 1,
+    "min_confident_margin": 0.002,
+    "min_grounded_number_ratio": 0.75
   },
   "dataset": {
     "seed": 20261203,
@@ -191,5 +282,22 @@
       "math_symbolic",
       "multimodal_high_risk"
     ]
+  },
+  "reasoning_effort_by_preset": {
+    "edge_low_latency": {
+      "openai/gpt-oss-20b": "low",
+      "openai/gpt-oss-120b": "low",
+      "qwen/qwen3.8-27b": "none"
+    },
+    "balanced": {
+      "openai/gpt-oss-20b": "low",
+      "openai/gpt-oss-120b": "medium",
+      "qwen/qwen3.8-27b": "medium"
+    },
+    "high_assurance": {
+      "openai/gpt-oss-20b": "medium",
+      "openai/gpt-oss-120b": "high",
+      "qwen/qwen3.8-27b": "high"
+    }
   }
 }

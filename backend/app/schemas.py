@@ -41,21 +41,38 @@ class ConfidenceGateResult(BaseModel):
     schema_valid: bool
     crag_grade: CragGrade | None = None
     router_margin: float
+    # True/False when a retrieved context exists and the answer states numbers; None = not applicable.
+    grounded: bool | None = None
 
 
 class TelemetryResult(BaseModel):
     gen_ai_request_model: str
     provider: str
+    served_by: str | None = None
+    failover_reason: str | None = None
+    provider_failover: bool = False
+    cost_is_estimated: bool = False
+    attempt_count: int = Field(default=1, ge=1)
+    tpm_wait_ms: float = Field(default=0.0, ge=0.0)
+    queue_wait_ms: float = Field(default=0.0, ge=0.0)
+    retry_wait_ms: float = Field(default=0.0, ge=0.0)
+    service_ms: float = Field(default=0.0, ge=0.0)
     pre_router_ms: float = Field(ge=0.0)
     total_latency_ms: float = Field(ge=0.0)
     input_tokens: int = Field(ge=0)
     output_tokens: int = Field(ge=0)
     cost_usd: float = Field(ge=0.0)
+    finish_reason: str | None = None
+    reasoning_tokens: int = Field(default=0, ge=0)
+    reasoning_effort: str | None = None
+    truncated: bool = False
 
 
 class InferResponse(BaseModel):
     trace_id: str
     answer: str
+    served_by: str | None = None
+    failover_reason: str | None = None
     preset: PresetType
     cache_hit: bool
     hops_used: int = Field(ge=0, le=2)
@@ -103,6 +120,7 @@ class GateSignals(BaseModel):
     tool_ok: bool
     crag_grade: CragGrade | None = None
     margin: float
+    grounded: bool | None = None
 
 
 class GateCheckEvent(BaseModel):
