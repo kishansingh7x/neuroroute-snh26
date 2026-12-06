@@ -24,7 +24,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NeuroRoute // SNH-AI-02 Inference Observability Console",
+  title: "NeuroRoute",
   description:
     "Live 6-component execution DAG trace debugger, confidence gate inspector, and LinUCB contextual bandit telemetry console.",
 };
