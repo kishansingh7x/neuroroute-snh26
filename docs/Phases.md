@@ -7,9 +7,9 @@ tags:
   - neuroroute
   - phases
   - plan
-phase: Phase 4
+phase: Phase 5
 status: done
-gate: Phase 4 PASS (111/111 backend pytest, gold audit 0 problems, live 5-config benchmark published in Benchmarks.md)
+gate: Phase 5 PASS (EC2 + Caddy HTTPS backend and Cloudflare Pages UI verified live on all 3 demo scenarios)
 updated: 2026-12-06
 ---
 

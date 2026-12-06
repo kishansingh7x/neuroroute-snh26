@@ -8,7 +8,7 @@ tags:
   - memory
   - telemetry
   - verification
-phase: Phase 4
+phase: Phase 5
 status: done
 updated: 2026-12-06
 ---
@@ -250,3 +250,29 @@ Grader changes made **after** inspecting live answers. Each was a correct answer
 
 - Dev split / `test_v2`, hard negatives, unanswerable rows, RAG split by document group, real multimodal fixtures.
 - ONNX router training script is not in the repo; `requirements.txt` is unpinned; CORS defaults to `*`; no media size cap.
+
+---
+
+## Phase 5 — Production Deployment (`2026-12-06`)
+
+> [!success] Gate Status: PASS (CORS lock pending)
+> Backend on **AWS EC2** `t3.medium` (Ubuntu 24.04, `ap-southeast-2`) behind Caddy automatic HTTPS at
+> `https://16-178-140-247.sslip.io`; UI on **Cloudflare Pages** at `https://neuroroute.pages.dev`.
+
+### 1. Artifacts
+- `deploy/Dockerfile`: `python:3.13-slim`, pinned `backend/requirements.lock`, embedding model baked into the image (no cold download), non-root user, `/v1/health` healthcheck.
+- `deploy/entrypoint.sh`: rewrites only `cache.sqlite_path` and `rag.qdrant_path` to the `neuroroute-state` volume (cache, bandit, traces and Qdrant index survive rebuilds).
+- `deploy/docker-compose.yml` (`api` + `caddy:2`), `deploy/Caddyfile` (`flush_interval -1` for SSE, 12 MB request cap), `.dockerignore`, `.gitattributes`.
+- Run: `docker compose --env-file .env -f deploy/docker-compose.yml up -d --build` (`--env-file` is required; Compose otherwise reads `deploy/.env`).
+
+### 2. Issues hit and fixed
+- Compose could not see `NEUROROUTE_DOMAIN`: `.env` is resolved next to the compose file → documented `--env-file .env`.
+- Caddy restart loop: `unrecognized response matcher not` in the `encode` block → compression removed (it would also buffer SSE).
+
+### 3. Verification (live, 2026-12-06)
+- `docker compose ps`: `api` **healthy**, `caddy` up on 80/443; image build 91 s on the instance.
+- `GET /v1/health`: `status ok`, `onnx_available true`, providers `groq, google_ai_studio, nvidia_nim`.
+- Math: `Solve 2**x = 128 for real x` → `7`, path `router:guard → math_tool`, served by `local_sandbox/sympy_ast`, pre-router 0.08 ms.
+- Factual (from the Pages UI in a browser): routed `tier_2_mid` (`openai/gpt-oss-120b`, Groq), gate PASS, SSE events `route_decision, node_start, node_complete, gate_check, token_delta, final_result` all received.
+- RAG: Lumora-7 brightness/runtime → path `router:semantic → crag_rag → tier_2_mid`, CRAG `Correct`, `grounded true`, answer `1,450 nits` / `2.2 hours` (matches gold).
+- Pages bundle contains the API URL; `/benchmark.json` served (live report); CORS preflight from `https://neuroroute.pages.dev` → 200.
