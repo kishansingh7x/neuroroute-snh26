@@ -1,6 +1,6 @@
 """Strict, deterministic answer graders for the NeuroRoute benchmark.
 
-Design rules (see docs/Audit-2026-12-05.md, item B1):
+Design rules:
 * A grade is computed from the answer text only. Gate results and answer length never count as correctness.
 * Math is compared by value (SymPy, parsed through the math tool's whitelisted AST evaluator; no eval/exec).
   Only a few bounded candidate spans are checked (a ``FINAL:`` line, the last line, the right-hand side of

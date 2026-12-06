@@ -76,7 +76,7 @@ updated: 2026-12-06
 
 ## Phase 4: Stratified Benchmark & Ablation
 
-- **Status:** `done` (2026-12-06). `111/111` backend tests; live 5-config benchmark re-run with the strict graders and published in [[Benchmarks]] (`full_neuroroute` 84.44% vs baseline 61.11% at −71% cost; evidence in [[Memory]] Phase 4 §4). The 2026-12-04 numbers came from a grader that accepted wrong answers (see [[Audit-2026-12-05]] §2.1) and are withdrawn.
+- **Status:** `done` (2026-12-06). `111/111` backend tests; live 5-config benchmark re-run with the strict graders and published in [[Benchmarks]] (`full_neuroroute` 84.44% vs baseline 61.11% at −71% cost; evidence in [[Memory]] Phase 4 §4). The 2026-12-04 numbers came from a grader that accepted wrong answers and are withdrawn.
 - **Delivered (as built):**
   - `eval/run_benchmark.py` — 5-configuration ablation on the held-out 120-query `eval/test.jsonl`: `always_large_baseline`, `always_large_with_tools`, `router_only`, `router_plus_tools`, `full_neuroroute` (+ an exact-repeat workload that measures the cache separately).
   - `eval/graders.py` strict graders; multimodal rows (synthetic fixtures, no objective gold) are reported as *not graded*.

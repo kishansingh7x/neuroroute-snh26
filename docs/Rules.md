@@ -16,7 +16,7 @@ updated: 2026-12-03
 # NeuroRoute Engineering Rules & Governance
 
 > [!warning] Enforcement
-> Every coding session must enforce these rules alongside `AGENTS.md`. Related: [[PRD]], [[Architecture]], [[Phases]], [[Design]].
+> Every coding session must enforce these rules. Related: [[PRD]], [[Architecture]], [[Phases]], [[Design]].
 
 ## 1. Zero-Hardcoding Policy
 

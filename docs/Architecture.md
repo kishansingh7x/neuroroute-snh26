@@ -47,7 +47,6 @@ updated: 2026-12-06
 
 ```text
 neuroroute-snh26/
-├── AGENTS.md
 ├── .env.example
 ├── .gitignore
 ├── docs/

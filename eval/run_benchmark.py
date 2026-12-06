@@ -3,7 +3,7 @@
 Evaluates strictly on the held-out eval/test.jsonl split across all 4 domains using backend/config.json
 and .env (zero hardcoded model names, thresholds, or URLs).
 
-Honesty rules (docs/Audit-2026-12-05.md, section 3):
+Honesty rules:
 * Answers are graded by eval/graders.py from the answer text alone. Rows without an objective gold
   (multimodal on synthetic fixtures) are reported as *not graded*, never as passed.
 * Every run writes per-query outcomes (``outcomes_<config>.jsonl``) and provenance (git SHA, SHA-256 of

@@ -255,7 +255,7 @@ Grader changes made **after** inspecting live answers. Each was a correct answer
 
 ## Phase 5 — Production Deployment (`2026-12-06`)
 
-> [!success] Gate Status: PASS (CORS lock pending)
+> [!success] Gate Status: PASS
 > Backend on **AWS EC2** `t3.medium` (Ubuntu 24.04, `ap-southeast-2`) behind Caddy automatic HTTPS at
 > `https://16-178-140-247.sslip.io`; UI on **Cloudflare Pages** at `https://neuroroute.pages.dev`.
 
@@ -276,3 +276,4 @@ Grader changes made **after** inspecting live answers. Each was a correct answer
 - Factual (from the Pages UI in a browser): routed `tier_2_mid` (`openai/gpt-oss-120b`, Groq), gate PASS, SSE events `route_decision, node_start, node_complete, gate_check, token_delta, final_result` all received.
 - RAG: Lumora-7 brightness/runtime → path `router:semantic → crag_rag → tier_2_mid`, CRAG `Correct`, `grounded true`, answer `1,450 nits` / `2.2 hours` (matches gold).
 - Pages bundle contains the API URL; `/benchmark.json` served (live report); CORS preflight from `https://neuroroute.pages.dev` → 200.
+- CORS locked: `CORS_ALLOW_ORIGINS=https://neuroroute.pages.dev,http://localhost:3000`; preflight from the Pages origin returns that origin, a foreign origin is rejected (400).

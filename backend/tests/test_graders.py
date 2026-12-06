@@ -1,4 +1,4 @@
-"""Regression tests for eval/graders.py (audit item B1) and the gold fixes (A2)."""
+"""Regression tests for eval/graders.py and the gold-answer fixes."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from eval.graders import grade, grade_factual, grade_math, grade_rag
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-# The six answers the old grader accepted (docs/Audit-2026-12-05.md section 2.1). Every one must FAIL.
+# Six wrong answers that the original substring grader accepted. Every one must FAIL.
 @pytest.mark.parametrize(
     ("domain", "expected", "answer"),
     [
