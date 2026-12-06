@@ -6,102 +6,82 @@ aliases:
 tags:
   - neuroroute
   - design
-  - unslop
+  - hallmark
 phase: Phase 0
 status: done
 gate: Anti-slop UI tokens, layout, typography, and component density specified
-updated: 2026-12-03
+updated: 2026-12-06
 ---
 
 # NeuroRoute Console — UI Design Specification
 
 > [!info] Design Mandate
-> Built under `unslop-anything` rules. The Next.js frontend (`frontend/`, `output: 'export'`) must read like a **precision hardware/systems observability console** (logic analyzer + packet router debugger)—never a generic SaaS landing page or AI template. Related: [[Architecture]], [[PRD]], [[Rules]].
+> The console (`frontend/`, Next.js static export) uses the **Hallmark Cobalt** theme in app-screen scope: cool near-white paper ruled with hairlines, Familjen Grotesk heads over IBM Plex Sans, JetBrains Mono for machine values, keycap buttons, panels cut on two opposite corners, one graphite band and one electric cobalt signal. Tokens live in `frontend/src/app/tokens.css`; Floor rules in `base.css`; console rules in `globals.css`. Related: [[Architecture]], [[PRD]], [[Rules]].
 
-## 1. Anti-AI-Slop Floor (Non-Negotiable)
+## 1. Floor (non-negotiable)
 
-| Prohibited Pattern (`unslop-anything` ID) | Required Replacement |
+- Every colour and font goes through a token (`var(--color-*)`, `var(--font-*)`); no hex literals in components. Tailwind classes use the `bg-(--color-paper)` form.
+- No tracked-caps labels, no middle-dot meta strings, no decorative status dots, no emoji icons, no gradients, no `transition: all`.
+- Native `<button>`s with all states (hover, active, focus-visible, disabled); `:focus-visible` is a 2px cobalt ring.
+- No invented figures: every number is live backend telemetry or `eval/` results; empty values show `--`.
+- `prefers-reduced-motion` honoured; motion is state only (120 ms key travel).
+- Checked with `sloplint --scope app` (Hallmark): 0 FAIL, 0 REFLEX, 0 WARN on 2026-12-06.
+
+## 1a. Page frame
+
+- Sticky top bar (wordmark, live status, view tabs), then the **hero** (headline, one sentence, Run a query and See the benchmark keys, a working curl command, the benchmark line) over an animated ASCII field, then the active view, then the **footer** (wordmark, one sentence, links) over an animated ASCII "Neuro / Route" mast.
+- Every button is a keycap; option groups are raised keys in a sunken tray with the chosen key pressed in. Selects are native `<select>` elements styled as keys.
+
+## 1b. Responsive rules (no device breakpoints for spacing or type)
+
+- **Fluid scale:** `--gutter: clamp(16px, 0.5rem + 4vw, 64px)`, `--gap-fluid`, `--pad-panel`, and every display size are `clamp()` values, so spacing and type move smoothly from a 320px phone to a 1440px container. `.shell` caps content at `--container` (1440px) and pads with `max(--gutter, env(safe-area-inset-*))`.
+- **Container queries, not viewport queries:** each region reflows by the room it has. The header bar (`container: header`) moves its tabs to a full row of three equal keys under 43rem; the composer (`container: composer`) drops the Attach label to its icon under 26rem; the trace area adds the gate and backend column at `@4xl`; dashboards (`container: dash`) set tile and panel columns so rows are always full (eight tiles 1, 2 or 4 across; six tiles 1, 2 or 3; four panels 1, 2 or 4; three panels 1 or 3). Node cards use an intrinsic `repeat(auto-fill, minmax(min(100%, 180px), 1fr))` grid.
+- **Measured header:** a ResizeObserver publishes the header's real height as `--header-h`; anchor scrolling (`scroll-padding-top`) and the dashboards' sticky filter bars use it, so nothing hides under the header when it wraps to two rows.
+- **Input-aware:** `(pointer: coarse)` raises `--tap` to 44px for every key and tab; hover lifts apply only under `(hover: hover)`; the composer textarea is at least 16px so iOS never zooms; `viewport-fit=cover` with safe-area insets on header, gutters and footer.
+- **Overflow:** `html, body { overflow-x: clip }`; wide tables scroll inside `.table-scroll` with the first column sticky. Verified 0px horizontal overflow at 320, 360, 375, 390, 414, 600, 768, 812 (landscape), 1024, 1280 and 1440.
+
+## 2. Colour tokens (Cobalt, OKLCH)
+
+| Token | Usage |
 |---|---|
-| Marketing hero, "Welcome back!", or 3-card stat greeting | Open directly into the active inference workbench & DAG trace view |
-| Purple/indigo gradients, glassmorphism, glow shadows (`slop-gradient`, `glow-shadow`, `glass-everywhere`) | Flat, opaque dark instrument surfaces with crisp `1px` structural hairline borders (`box-shadow: none`) |
-| Sparkle icons, emoji icons, Lucide stock feature badges (`sparkle-icon`, `emoji-icon`, `icon-tile`) | Minimal geometric/monospace markers or plain text labels; no tinted icon squares |
-| Decorative pulsing dots, `transition-all`, hover card scaling (`decorative-pulse`, `transition-all`, `hover-scale`) | Named property transitions (`border-color`, `opacity` 120ms); active SSE node indicated by solid border + explicit `[RUNNING]` text state; respect `prefers-reduced-motion: reduce` |
-| Tracked-caps eyebrow labels & redundant subtitles (`tracked-caps-label`) | Direct panel titles with live numeric readouts (e.g., `Confidence Gate · Hop 1/2`) |
-| `div` click handlers, missing focus rings (`clickable-div`, `focus-removed`) | Native `<button>`, `<a href>`, `<select>`, `<details>`; high-contrast `:focus-visible` ring (`2px solid #F59E0B`) |
-| Invented stats, fake latency numbers, "Oops!" errors (`invented-stat`, `oops-error`) | Show real backend telemetry or explicit `--` / `Not run`; surface raw HTTP/SSE error code + retry control |
+| `--color-paper-2` | Page background |
+| `--color-paper` | Panels, header, query pane |
+| `--color-paper-3` | Sunken trays (preset and view switchers) |
+| `--color-rule` / `--color-rule-2` | 1px hairlines between rows and around panels / control borders |
+| `--color-ink` / `--color-ink-2` / `--color-muted` | Primary text / secondary text and keys / meta and placeholders |
+| `--color-accent` | The one cobalt signal: primary key (`Run query`), active route ruler, chart bar that matters, focus ring |
+| `--color-accent-wash` | The `full_neuroroute` row in the benchmark table |
+| `--color-graphite` family | The event log, the one dark band; event types in `--color-accent-2` |
+| `--color-success` / `--color-error` | Pass/ok and fail/error text only |
 
-## 2. Color Palette & Surface Tokens
+Cobalt stays under about 5% of a screen. Charts are one grey series with cobalt on the bar that matters; no rainbow bars.
 
-Dark-first instrument palette designed for `>= 4.5:1` body text contrast and `>= 3:1` UI boundary contrast:
+## 3. Type
 
-| Token | Hex | Usage |
-|---|---|---|
-| `--bg-canvas` | `#0B0D10` | Root viewport background |
-| `--bg-panel` | `#111419` | Primary workbench panes (input, DAG canvas, telemetry) |
-| `--bg-recessed` | `#0D1014` | Log streams, JSON payloads, code/AST preview wells |
-| `--bg-hover` | `#181D24` | Interactive row/button hover state |
-| `--border-hairline` | `#232A34` | `1px solid` structural dividers between panes (zero soft shadows) |
-| `--border-active` | `#3B4758` | Focused or selected node frame |
-| `--text-primary` | `#E6EDF3` | Primary labels, answers, numeric readouts |
-| `--text-secondary` | `#94A3B8` | Field keys, units, secondary metadata |
-| `--text-muted` | `#64748B` | Axis ticks and inactive labels (never for body copy) |
-| `--sig-pass` | `#10B981` | Pass/ok text only: gate `PASS`, CRAG `Correct`, node `ok` |
-| `--sig-warn` | `#F59E0B` | The single accent ("lamp"): selected preset, online badge, running node, route strip, focus ring, CRAG `Ambiguous` |
-| `--sig-escalate` | `#38BDF8` | Reserved; not used in the chrome |
-| `--sig-fail` | `#EF4444` | Gate fail, CRAG `Incorrect`, sandbox rejection, provider error |
-
-> [!warning] Semantic Discipline
-> One accent (amber) marks the active or decisive item; everything else stays graphite. Green and red appear only as pass/fail text. Primary button is off-white (`#E6EDF3`) with dark text. Charts use one grey series with amber for the bar that matters—no rainbow bars.
-> Color encodes **execution state only**—never decoration. Every colored status indicator must carry an explicit text label (`PASS`, `ESCALATE`, `FAIL`, `CACHE HIT`) so state remains unambiguous without color.
-
-## 3. Typography & Numeric Discipline
-
-- **UI Sans (`--font-sans`):** `IBM Plex Sans`, `system-ui`, `-apple-system`, sans-serif (avoid Inter-as-default template styling).
-- **Tabular Monospace (`--font-mono`):** `JetBrains Mono`, `IBM Plex Mono`, `ui-monospace`, monospace with:
-  ```css
-  font-variant-numeric: tabular-nums;
-  ```
-- **Mandatory Monospace Scope:** All `trace_id`s, `pre_router_ms`, `latency_ms`, `input_tokens`, `output_tokens`, `cost_usd`, ONNX probability margins, bandit UCB scores, `hop` counters (`1/2`), and HTTP status codes.
-- **Scale & Line Height:** Compact instrument hierarchy (`12px` metadata/table cells, `13px` controls, `14px` body/answers, `16px` section headers) with no oversized marketing display headings.
+- **Display (`--font-display`):** Familjen Grotesk 600 for panel titles, the wordmark, route-ruler figures and keys.
+- **Body (`--font-body`):** IBM Plex Sans 400/500.
+- **Machine values (`--font-outlier`, `.font-mono-tabular`):** JetBrains Mono with `tabular-nums` for trace ids, latencies, tokens, costs, margins, bandit scores and node ids. Never for labels.
+- Sentence case everywhere (`Online`, `Pass`, `Cache hit`).
 
 ## 4. Layout Structure & Component Density
 
-### Desktop Workbench (`>= 1280px`)
-Three-column fixed-chrome split workbench (`100dvh`, internal pane scrolling, `1px` hairline grid, `4px`–`6px` border radius, spacing on a 4px grid):
+### Top bar
+- Left: `NeuroRoute` wordmark (links to the top) and live status from `GET /v1/health` (`Connecting` / `Online, ONNX router, max N hops` / `Offline`). The API URL is not shown.
+- Right: view tabs (`Console` | `Telemetry` | `Benchmark`) in a tray, persisted in `?view=` so Back works; a tab switches the view and scrolls to it.
 
-1. **Top Command Bar (`48px` height):**
-   - Left: `NeuroRoute // SNH-AI-02` identifier + live backend health badge (`GET /v1/health`: `connecting` / `online · onnx router · 2 hops max` / `offline`). The API URL is not shown.
-   - Center: Budget Preset Segmented Control (`<button>` group with `aria-pressed`):
-     - `Edge / Low-Latency` (latency-first profile · wearable clients)
-     - `Balanced` (`~600 ms` · RAG + Mid)
-     - `High-Assurance` (`~2.5 s` · Multi-Model + Verifier)
-   - Right: View Switcher (`Console` | `Telemetry` | `Benchmark`) persisted in URL query/hash so browser Back works.
+### Console view
+1. **Composer (centred, max 760px):** a title, one sentence, then a card holding an attachment chip tray (file name, size, remove), the auto-growing `<textarea>` (Enter runs, Shift+Enter adds a line, IME composition respected) and a toolbar: budget preset `<select>`, Attach (a key wrapping a visually hidden file input), and Run (cobalt key) / Stop / Retry. Example queries sit under it as small keys, one per route.
+2. **Trace (paper band below):** the execution panel (route decision, route ruler, node grid, answer, graphite event log) with the confidence gate, cost ledger, bandit state and backend card beside it when the container is wide enough, under it otherwise.
 
-2. **Left Pane (`320px`–`360px`):** Query & Stimulus Input
-   - Multiline `<textarea>` with `<label>` (never placeholder-as-label, `>=16px` input text on mobile to prevent zoom).
-   - Optional Media Attachment control (`image/*`, `audio/*`) displaying detected MIME + byte size.
-   - Quick Scenario Selector (loads real queries from the 3 SNH'26 demo categories without faking results).
-   - Primary `<button>` (`Run query`) + `Stop` `<button>` during active SSE.
+### Benchmark view (comparison dashboard)
+- Title and one line of run context; a sticky filter bar under the header with Configuration and Domain selects and Export CSV (the five rows for the chosen scope).
+- **Key metrics:** eight tiles (accuracy, cost, p50 and p95 latency, router decision p50, escalation, provider errors, tokens). Each shows the selected configuration's figure with an arrow and delta against always-frontier (or against Full NeuroRoute when always-frontier is selected), a mini column chart of all five configurations with the selected one in cobalt, and a 2x2 grid of deltas against the other four. Green is better, red is worse, escalation is neutral; a configuration without a router reads "not measured", never 0 ms.
+- **Breakdowns:** accuracy per graded domain and cost per configuration as bar lists; then the full table with the selected row washed; then provenance and the grader note.
 
-3. **Center Pane (`minmax(0, 1fr)`):** Live 6-Component Execution DAG & Response
-   - **Route strip (the focal moment):** a horizontal line of stops (Router → each node that ran, or Semantic cache → cached path) with per-stop latency, lit amber as the trace streams.
-   - **Node grid:** Interactive node graph showing the 6 components (`Cache/Guard` → `Pre-Router [ONNX|Semantic]` → `Branch [Qdrant+CRAG | SymPy | Vision/Audio]` → `Tiers 1/2/3` → `Confidence Gate` → `Verifier`). Idle nodes show no status label; running nodes show the amber lamp; finished nodes show `ok`/`failed` with latency.
-   - **Hop Event Timeline:** Chronological tabular stream of SSE events (`route_decision`, `node_start`, `node_complete`, `gate_check`); consecutive `token_delta` rows collapse into one `N chunks · M chars` row.
-   - **Verified Output Pane:** Streamed answer with exact citations (`corpus.jsonl` chunk IDs + CRAG grade) or SymPy canonical expression.
-
-4. **Right Pane (`340px`–`380px`):** Confidence Gate & OTel Telemetry Inspector
-   - **Multi-Signal Confidence Gate Matrix:** 4-row dense table (`Tool Exit`, `Pydantic Schema`, `CRAG Grade`, `Router Margin`) with raw values and boolean verdict.
-   - **Exact Cost & Token Ledger:** `gen_ai.request.model`, `provider` (flagging failover if triggered), `pre_router_ms`, `total_latency_ms`, `input_tokens`, `output_tokens`, `cost_usd`, `cache_hit`.
-   - **Online Bandit State:** Current arm weights (`LinUCB` / `Thompson`) and `Score = lambda * reward - cost`.
-
-### Benchmark & Ablation View
-- **Config Comparison Table:** the 5 published benchmark configs (`baseline`, `always_large_with_tools`, `router_only`, `router_plus_tools`, `full_neuroroute`) with accuracy, cost and latency from `eval/` results.
-- **Recharts Pareto Plot:** Latency/Cost vs. Quality scatter/line chart using the strict semantic palette—no rainbow series, no glowing bars, crisp SVG gridlines (`#1E2530`).
-- **Router Ablation Block:** Side-by-side `Semantic-Router` vs. `A100-ONNX-Router` latency and accuracy deltas.
-
-### Mobile & Narrow Viewports (`375px` – `768px`)
-- Collapses split columns into stacked single-column flow with sticky Preset + Execute bar and `0px` horizontal overflow.
-- Verified at `375px`, `768px`, `1280px`, `1920px`, and `200%` browser zoom in Phase 3.
+### Telemetry view (comparison dashboard)
+- Sticky filter bar: Provider select (filters the recent-span window), last sync time, Refresh, Export JSON.
+- **Key metrics:** six tiles (requests, average latency, router decision, spend vs the frontier baseline, cache hit rate, tokens). Totals come from `/v1/metrics`; each tile's line and its 2x2 recent figures come from the recent span window, oldest left.
+- **Breakdowns:** routes by domain, requests by provider, bandit pulls; then the bandit weights table and the recent spans table.
 
 ## 5. Interactive States & Edge Cases
 

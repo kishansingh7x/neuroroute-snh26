@@ -16,7 +16,7 @@ export function AnswerText({ text }: { text: string }) {
       <div key={`t${blocks.length}`} className="my-2 overflow-x-auto instrument-scroll">
         <table className="w-full border-collapse text-left text-[13px]">
           <thead>
-            <tr className="border-b border-[#3B4758] text-[#94A3B8]">
+            <tr className="border-b border-(--color-rule-2) text-(--color-ink-2)">
               {head.map((cell, i) => (
                 <th key={i} className="px-2 py-1 font-medium">
                   {inline(cell)}
@@ -26,7 +26,7 @@ export function AnswerText({ text }: { text: string }) {
           </thead>
           <tbody>
             {body.map((row, r) => (
-              <tr key={r} className="border-b border-[#232A34] align-top">
+              <tr key={r} className="border-b border-(--color-rule) align-top">
                 {row.map((cell, i) => (
                   <td key={i} className="px-2 py-1">
                     {inline(cell)}
@@ -47,7 +47,7 @@ export function AnswerText({ text }: { text: string }) {
     blocks.push(
       <Tag
         key={`l${blocks.length}`}
-        className={`my-1.5 pl-5 ${list.ordered ? "list-decimal" : "list-disc"} marker:text-[#64748B]`}
+        className={`my-1.5 pl-5 ${list.ordered ? "list-decimal" : "list-disc"} marker:text-(--color-muted)`}
       >
         {list.items.map((item, i) => (
           <li key={i} className="my-0.5">
@@ -102,14 +102,14 @@ function inline(text: string): ReactNode {
   return parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
-        <strong key={i} className="font-medium text-[#F1F5F9]">
+        <strong key={i} className="font-medium text-(--color-ink)">
           {part.slice(2, -2)}
         </strong>
       );
     }
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
       return (
-        <code key={i} className="font-mono-tabular bg-[#181D24] px-1 text-[13px]">
+        <code key={i} className="font-mono-tabular bg-(--color-paper-3) px-1 text-[13px]">
           {part.slice(1, -1)}
         </code>
       );

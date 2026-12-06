@@ -157,6 +157,7 @@ export interface MetricsResponse {
   total_input_tokens: number;
   total_output_tokens: number;
   providers?: string[];
+  provider_breakdown?: Record<string, { requests: number; cost_usd: number; failovers: number }>;
   domain_distribution?: Record<string, number>;
   bandit_arms: BanditArmStats[];
   recent_spans: OtelSpanRow[];

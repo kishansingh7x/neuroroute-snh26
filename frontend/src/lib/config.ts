@@ -75,9 +75,9 @@ export const DAG_NODES: ReadonlyArray<{ id: string; label: string; group: string
   { id: "crag_rag", label: "Qdrant + CRAG", group: "Tool / Retrieval" },
   { id: "multimodal_vision", label: "Vision", group: "Multimodal" },
   { id: "multimodal_audio", label: "Audio", group: "Multimodal" },
-  { id: "tier_1_small", label: "Tier 1 · small", group: "LLM Tiers" },
-  { id: "tier_2_mid", label: "Tier 2 · mid", group: "LLM Tiers" },
-  { id: "tier_3_frontier", label: "Tier 3 · frontier", group: "LLM Tiers" },
+  { id: "tier_1_small", label: "Tier 1 (small)", group: "LLM Tiers" },
+  { id: "tier_2_mid", label: "Tier 2 (mid)", group: "LLM Tiers" },
+  { id: "tier_3_frontier", label: "Tier 3 (frontier)", group: "LLM Tiers" },
   { id: "verifier", label: "Verifier", group: "Assurance" },
 ];
 

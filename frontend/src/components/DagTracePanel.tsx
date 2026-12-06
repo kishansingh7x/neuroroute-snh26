@@ -21,11 +21,11 @@ interface DagTracePanelProps {
 }
 
 const STATUS_STYLE: Record<DagNodeRuntimeState["status"], { border: string; badge: string; label: string }> = {
-  idle: { border: "border-[#232A34]", badge: "text-[#64748B]", label: "" },
-  running: { border: "border-[#F59E0B]", badge: "text-[#F59E0B]", label: "running" },
-  ok: { border: "border-[#3B4758]", badge: "text-[#10B981]", label: "ok" },
-  failed: { border: "border-[#EF4444]", badge: "text-[#EF4444]", label: "failed" },
-  skipped: { border: "border-[#232A34]", badge: "text-[#64748B]", label: "skipped" },
+  idle: { border: "border-(--color-rule)", badge: "text-(--color-muted)", label: "" },
+  running: { border: "border-(--color-accent)", badge: "text-(--color-accent)", label: "running" },
+  ok: { border: "border-(--color-rule-2)", badge: "text-(--color-success)", label: "ok" },
+  failed: { border: "border-(--color-error)", badge: "text-(--color-error)", label: "failed" },
+  skipped: { border: "border-(--color-rule)", badge: "text-(--color-muted)", label: "skipped" },
 };
 
 function formatNumber(value: number | null | undefined, digits = 2): string {
@@ -49,80 +49,17 @@ export function DagTracePanel({
   return (
     <section
       aria-label="Execution DAG and live SSE trace"
-      className="flex min-w-0 flex-col gap-3 bg-[#111419] p-3 lg:overflow-y-auto instrument-scroll"
+      className="@container flex min-w-0 flex-col gap-3"
     >
-      {/* Pre-Router Decision Telemetry Header */}
-      <div className="rounded-md border border-[#232A34] bg-[#0D1014] p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#232A34] pb-2">
-          <h2 className="text-[14px] font-medium text-[#E6EDF3]">
-            Route decision
-          </h2>
-          <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
-            {routeDecision ? `trace ${routeDecision.trace_id.slice(0, 8)}` : isStreaming ? "awaiting route_decision" : "idle"}
-          </span>
-        </div>
-
-        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-[12px] sm:grid-cols-3">
-          <div>
-            <dt className="text-[#94A3B8]">Source</dt>
-            <dd className="font-mono-tabular mt-0.5 text-[#E6EDF3]">
-              {routeDecision ? routeDecision.router_source.toUpperCase() : "--"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[#94A3B8]">Domain</dt>
-            <dd className="font-mono-tabular mt-0.5 truncate text-[#E6EDF3]" title={routeDecision?.domain ?? undefined}>
-              {routeDecision?.domain ?? "--"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[#94A3B8]">Complexity</dt>
-            <dd className="font-mono-tabular mt-0.5 text-[#E6EDF3]">
-              {formatNumber(routeDecision?.complexity_score, 3)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[#94A3B8]">Confidence</dt>
-            <dd className="font-mono-tabular mt-0.5 text-[#E6EDF3]">
-              {formatNumber(routeDecision?.confidence, 3)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[#94A3B8]">Margin</dt>
-            <dd className="font-mono-tabular mt-0.5 text-[#E6EDF3]">
-              {formatNumber(effectiveMargin, 3)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[#94A3B8]">Pre-Router</dt>
-            <dd className="font-mono-tabular mt-0.5 text-[#E6EDF3]">
-              {routeDecision ? `${routeDecision.pre_router_ms.toFixed(2)} ms` : "--"}
-            </dd>
-          </div>
-        </dl>
-
-        {routeDecision && (
-          <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-[#232A34] pt-2 text-[12px] text-[#94A3B8]">
-            <span>
-              Bandit arm:{" "}
-              <span className="font-mono-tabular text-[#E6EDF3]">{routeDecision.bandit_arm}</span>
-            </span>
-            <span>
-              Preset: <span className="font-mono-tabular text-[#E6EDF3]">{routeDecision.preset}</span>
-            </span>
-          </div>
-        )}
-      </div>
-
       {/* Failover or Error Banner */}
       {finalResult?.provider_failover && (
         <div
           role="status"
-          className="rounded-md border border-[#F59E0B] bg-[#0D1014] px-3 py-2 text-[12px] text-[#F59E0B]"
+          className="cut border border-(--color-accent) bg-(--color-paper-2) px-3 py-2 text-[12px] text-(--color-accent)"
         >
-          <span className="font-mono-tabular font-medium">[FAILOVER]</span> Cross-provider failover
+          <span className="font-medium">Failover:</span> cross-provider failover
           activated; served by{" "}
-          <span className="font-mono-tabular text-[#E6EDF3]">
+          <span className="font-mono-tabular text-(--color-ink)">
             {finalResult.telemetry.provider} ({finalResult.telemetry.gen_ai_request_model})
           </span>
           .
@@ -132,24 +69,51 @@ export function DagTracePanel({
       {errorBanner && (
         <div
           role="alert"
-          className="border border-[#EF4444] bg-[#0D1014] px-3 py-2 text-[12px] text-[#EF4444]"
+          className="border border-(--color-error) bg-(--color-paper-2) px-3 py-2 text-[12px] text-(--color-error)"
         >
           <div className="font-mono-tabular font-medium">
-            [ERROR {errorBanner.code}] failover_attempted={String(errorBanner.failoverAttempted)}
+            Error {errorBanner.code}, failover attempted: {errorBanner.failoverAttempted ? "yes" : "no"}
           </div>
-          <p className="mt-1 text-[#E6EDF3]">{errorBanner.message}</p>
+          <p className="mt-1 text-(--color-ink)">{errorBanner.message}</p>
         </div>
       )}
 
+      {/* Live Streamed Output */}
+      <div id="answer-panel" className="cut border border-(--color-rule) bg-(--color-paper-2) p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-(--color-rule) pb-2">
+          <h2 className="text-[14px] font-medium text-(--color-ink)">
+            Answer
+          </h2>
+          <span className="font-mono-tabular text-[12px] text-(--color-ink-2)">
+            {finalResult
+              ? `${finalResult.telemetry.output_tokens} out tokens`
+              : isStreaming
+                ? "replaying final answer (token_delta)"
+                : "awaiting query"}
+          </span>
+        </div>
+
+        <div className="mt-2 min-h-[112px] break-words bg-(--color-paper-2) p-3 text-[14px] leading-relaxed text-(--color-ink)">
+          {displayedAnswer ? (
+            <AnswerText text={displayedAnswer} />
+          ) : (
+            <span className="text-(--color-muted)">
+              Run a query to see the route, each node and the answer here.
+            </span>
+          )}
+        </div>
+      </div>
+
+
       {/* 6-Component Execution DAG Nodes */}
-      <div className="rounded-md border border-[#232A34] bg-[#0D1014] p-3">
-        <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
-          <h2 className="text-[14px] font-medium text-[#E6EDF3]">
+      <div className="cut border border-(--color-rule) bg-(--color-paper-2) p-3">
+        <div className="flex items-center justify-between border-b border-(--color-rule) pb-2">
+          <h2 className="text-[14px] font-medium text-(--color-ink)">
             Execution graph
           </h2>
-          <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
+          <span className="font-mono-tabular text-[12px] text-(--color-ink-2)">
             {finalResult
-              ? `hops ${finalResult.hops_used}/2 · ${finalResult.cache_hit ? "CACHE HIT" : "LIVE"}`
+              ? `${finalResult.hops_used}/2 hops, ${finalResult.cache_hit ? "cache hit" : "live"}`
               : isStreaming
                 ? "streaming SSE"
                 : "ready"}
@@ -158,41 +122,40 @@ export function DagTracePanel({
 
         <RouteStrip routeDecision={routeDecision} nodeStates={nodeStates} finalResult={finalResult} />
 
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))] gap-2">
           {nodeStates.map((node) => {
             const st = STATUS_STYLE[node.status];
             return (
               <div
                 key={node.id}
-                className={`rounded border ${st.border} bg-[#111419] p-2 transition-[border-color] duration-120`}
+                className={`cut-s border ${st.border} bg-(--color-paper) p-2 transition-[border-color] duration-120`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-medium leading-tight text-[#E6EDF3]">
+                  <span className="text-[12px] font-medium leading-tight text-(--color-ink)">
                     {node.label}
                   </span>
                   <span className={`font-mono-tabular inline-flex shrink-0 items-center text-[11px] ${st.badge}`}>
-                    {node.status === "running" && <span aria-hidden className="lamp mr-2" />}
-                    {st.label}
+                                        {st.label}
                   </span>
                 </div>
-                <div className="font-mono-tabular mt-1 flex items-center justify-between text-[11px] text-[#94A3B8]">
-                  <span>{node.id}</span>
-                  <span>{node.latencyMs !== null ? `${node.latencyMs.toFixed(1)} ms` : "--"}</span>
+                <div className="font-mono-tabular mt-1 flex items-center justify-between text-[11px] text-(--color-ink-2)">
+                  <span className="min-w-0 truncate">{node.id}</span>
+                  <span className="shrink-0 pl-2">{node.latencyMs !== null ? `${node.latencyMs.toFixed(1)} ms` : "--"}</span>
                 </div>
-                <div className="font-mono-tabular mt-1 truncate text-[11px] text-[#64748B]">
-                  {node.model ? `${node.provider ?? "local"} · ${node.model}` : "—"}
+                <div className="font-mono-tabular mt-1 truncate text-[11px] text-(--color-muted)">
+                  {node.model ? `${node.provider ?? "local"} / ${node.model}` : "—"}
                 </div>
                 {(node.cragGrade || node.toolExitCode !== null || node.hop !== null) && (
-                  <div className="font-mono-tabular mt-1 flex flex-wrap gap-2 text-[11px] text-[#94A3B8]">
+                  <div className="font-mono-tabular mt-1 flex flex-wrap gap-2 text-[11px] text-(--color-ink-2)">
                     {node.hop !== null && <span>hop {node.hop}/2</span>}
                     {node.cragGrade && (
                       <span
                         className={
                           node.cragGrade === "Correct"
-                            ? "text-[#10B981]"
+                            ? "text-(--color-success)"
                             : node.cragGrade === "Ambiguous"
-                              ? "text-[#F59E0B]"
-                              : "text-[#EF4444]"
+                              ? "text-(--color-accent)"
+                              : "text-(--color-error)"
                         }
                       >
                         CRAG:{node.cragGrade}
@@ -207,65 +170,100 @@ export function DagTracePanel({
         </div>
       </div>
 
-      {/* Live Streamed Output */}
-      <div className="rounded-md border border-[#232A34] bg-[#0D1014] p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#232A34] pb-2">
-          <h2 className="text-[14px] font-medium text-[#E6EDF3]">
-            Answer
+      {/* Pre-Router Decision Telemetry Header */}
+      <div className="cut border border-(--color-rule) bg-(--color-paper-2) p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-(--color-rule) pb-2">
+          <h2 className="text-[14px] font-medium text-(--color-ink)">
+            Route decision
           </h2>
-          <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
-            {finalResult
-              ? `${finalResult.telemetry.output_tokens} out tokens`
-              : isStreaming
-                ? "replaying final answer (token_delta)"
-                : "awaiting query"}
+          <span className="font-mono-tabular text-[12px] text-(--color-ink-2)">
+            {routeDecision ? `trace ${routeDecision.trace_id.slice(0, 8)}` : isStreaming ? "awaiting route_decision" : "idle"}
           </span>
         </div>
 
-        <div className="mt-2 min-h-[112px] break-words bg-[#0B0D10] p-3 text-[14px] leading-relaxed text-[#E6EDF3]">
-          {displayedAnswer ? (
-            <AnswerText text={displayedAnswer} />
-          ) : (
-            <span className="text-[#64748B]">
-              Run a query to see the route, each node and the answer here.
+        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-[12px] @md:grid-cols-3">
+          <div>
+            <dt className="text-(--color-ink-2)">Source</dt>
+            <dd className="font-mono-tabular mt-0.5 text-(--color-ink)">
+              {routeDecision ? routeDecision.router_source : "--"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-(--color-ink-2)">Domain</dt>
+            <dd className="font-mono-tabular mt-0.5 truncate text-(--color-ink)" title={routeDecision?.domain ?? undefined}>
+              {routeDecision?.domain ?? "--"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-(--color-ink-2)">Complexity</dt>
+            <dd className="font-mono-tabular mt-0.5 text-(--color-ink)">
+              {formatNumber(routeDecision?.complexity_score, 3)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-(--color-ink-2)">Confidence</dt>
+            <dd className="font-mono-tabular mt-0.5 text-(--color-ink)">
+              {formatNumber(routeDecision?.confidence, 3)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-(--color-ink-2)">Margin</dt>
+            <dd className="font-mono-tabular mt-0.5 text-(--color-ink)">
+              {formatNumber(effectiveMargin, 3)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-(--color-ink-2)">Pre-Router</dt>
+            <dd className="font-mono-tabular mt-0.5 text-(--color-ink)">
+              {routeDecision ? `${routeDecision.pre_router_ms.toFixed(2)} ms` : "--"}
+            </dd>
+          </div>
+        </dl>
+
+        {routeDecision && (
+          <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-(--color-rule) pt-2 text-[12px] text-(--color-ink-2)">
+            <span>
+              Bandit arm:{" "}
+              <span className="font-mono-tabular text-(--color-ink)">{routeDecision.bandit_arm}</span>
             </span>
-          )}
-        </div>
+            <span>
+              Preset: <span className="font-mono-tabular text-(--color-ink)">{routeDecision.preset}</span>
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Chronological SSE Event Log */}
-      <div className="rounded-md border border-[#232A34] bg-[#0D1014] p-3">
-        <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
-          <h2 className="text-[14px] font-medium text-[#E6EDF3]">
-            Event log
-          </h2>
-          <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
+      <div className="graphite cut overflow-hidden border border-(--color-graphite-2)">
+        <div className="flex items-center justify-between bg-(--color-graphite-2) px-3 py-2">
+          <h2 className="text-[14px] font-medium !text-(--color-graphite-ink)">Event log</h2>
+          <span className="font-mono-tabular text-[12px] text-(--color-graphite-muted)">
             {events.length} events
           </span>
         </div>
 
-        <div className="mt-2 max-h-56 overflow-x-auto overflow-y-auto instrument-scroll">
+        <div className="max-h-56 overflow-x-auto overflow-y-auto px-3 pb-2 instrument-scroll">
           <table className="w-full border-collapse text-left text-[12px]">
             <thead>
-              <tr className="border-b border-[#232A34] text-[#94A3B8]">
-                <th className="py-1.5 pr-3 font-medium">t+ms</th>
-                <th className="py-1.5 pr-3 font-medium">Event</th>
-                <th className="py-1.5 font-medium">Detail</th>
+              <tr className="border-b border-(--color-graphite-2) text-(--color-graphite-muted)">
+                <th className="py-2 pr-3 font-medium">t+ms</th>
+                <th className="py-2 pr-3 font-medium">Event</th>
+                <th className="py-2 font-medium">Detail</th>
               </tr>
             </thead>
             <tbody className="font-mono-tabular">
               {events.length === 0 ? (
                 <tr>
-                  <td colSpan={3} className="py-3 text-[#64748B]">
-                    No events yet.
+                  <td colSpan={3} className="py-3 text-(--color-graphite-muted)">
+                    No events yet. Run a query to stream them here.
                   </td>
                 </tr>
               ) : (
                 collapseDeltas(events).map(({ ev, count, chars }) => (
-                  <tr key={ev.id} className="border-b border-[#181D24]">
-                    <td className="py-1.5 pr-3 text-[#94A3B8]">{ev.timestampMs.toFixed(1)}</td>
-                    <td className="py-1.5 pr-3 text-[#94A3B8]">{ev.type}</td>
-                    <td className="py-1.5 text-[#E6EDF3]">{count > 1 ? `${count} chunks · ${chars} chars` : summarizeEvent(ev)}</td>
+                  <tr key={ev.id} className="border-b border-(--color-graphite-2)">
+                    <td className="py-1.5 pr-3 text-(--color-graphite-muted)">{ev.timestampMs.toFixed(1)}</td>
+                    <td className="py-1.5 pr-3 text-(--color-accent-2)">{ev.type}</td>
+                    <td className="py-1.5 text-(--color-graphite-ink)">{count > 1 ? `${count} chunks, ${chars} chars` : summarizeEvent(ev)}</td>
                   </tr>
                 ))
               )}
@@ -360,37 +358,45 @@ function RouteStrip({
     })),
   ];
 
+  const lastActive = stops.length - 1;
+
   return (
-    <ol
-      aria-label="Route taken"
-      className="mt-3 flex items-start overflow-x-auto rounded border border-[#232A34] bg-[#0B0D10] px-4 py-3 instrument-scroll"
-    >
-      {stops.map((stop, i) => (
-        <li key={stop.key} className="flex shrink-0 items-start">
-          {i > 0 && <span aria-hidden className="mx-2 mt-[5px] h-px w-8 bg-[#F59E0B]/60 sm:w-12" />}
-          <div className="flex flex-col items-start gap-1">
-            <span className="flex items-center gap-2 text-[12px] text-[#E6EDF3]">
-              <span
-                aria-hidden
-                className={`h-[10px] w-[10px] rounded-full border ${
-                  stop.failed
-                    ? "border-[#EF4444] bg-[#EF4444]"
-                    : stop.running || (stop.active && i === stops.length - 1)
-                      ? "border-[#F59E0B] bg-[#F59E0B]"
-                      : stop.active
-                        ? "border-[#F59E0B] bg-transparent"
-                        : "border-[#3B4758] bg-transparent"
-                }`}
-              />
-              {stop.label}
-            </span>
-            <span className="font-mono-tabular pl-[18px] text-[11px] text-[#94A3B8]">{stop.meta}</span>
-          </div>
-        </li>
-      ))}
-      {stops.length === 1 && (
-        <li className="ml-4 self-center text-[12px] text-[#64748B]">Run a query to draw its route</li>
-      )}
-    </ol>
+    <div className="cut-s mt-3 border border-(--color-rule) bg-(--color-paper) px-4 pt-3 pb-4">
+      <ol aria-label="Route taken" className="relative flex items-start overflow-x-auto pb-1 instrument-scroll">
+        {stops.map((stop, i) => {
+          const tone = stop.failed
+            ? "text-(--color-error)"
+            : stop.running || (stop.active && i === lastActive && stops.length > 1)
+              ? "text-(--color-accent)"
+              : stop.active
+                ? "text-(--color-ink)"
+                : "text-(--color-muted)";
+          return (
+            <li key={stop.key} className="relative flex min-w-[128px] shrink-0 flex-col pr-6">
+              {/* the ruler: a hairline with a notched tick at each stop */}
+              <span aria-hidden className="relative block h-4">
+                <span
+                  className={`absolute top-1/2 left-0 h-px ${i === lastActive ? "w-3" : "w-full"} ${
+                    stop.active ? "bg-(--color-accent)" : "bg-(--color-rule-2)"
+                  }`}
+                />
+                <span
+                  className={`absolute top-0 left-0 h-4 w-[2px] ${
+                    stop.failed ? "bg-(--color-error)" : stop.active ? "bg-(--color-accent)" : "bg-(--color-rule-2)"
+                  }`}
+                />
+              </span>
+              <span className={`mt-2 font-(family-name:--font-display) text-[22px] leading-none font-semibold tracking-[-0.02em] tabular-nums ${tone}`}>
+                {stop.meta}
+              </span>
+              <span className="mt-1 text-[13px] text-(--color-ink-2)">{stop.label}</span>
+            </li>
+          );
+        })}
+        {stops.length === 1 && (
+          <li className="self-end pb-0.5 text-[13px] text-(--color-muted)">Run a query to draw its route</li>
+        )}
+      </ol>
+    </div>
   );
 }

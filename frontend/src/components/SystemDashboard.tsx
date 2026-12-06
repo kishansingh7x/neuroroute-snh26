@@ -1,19 +1,24 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { useMemo, useState } from "react";
 
+import {
+  BarList,
+  DashHeader,
+  MiniBars,
+  Panel,
+  SelectKey,
+  Sparkline,
+  Tile,
+  compare,
+  domainLabel,
+  downloadText,
+  formatMs,
+  formatUsd,
+  percentile,
+} from "@/components/DashboardParts";
 import { BANDIT_FEATURE_LABELS } from "@/lib/config";
-import type { HealthResponse, MetricsResponse } from "@/lib/types";
+import type { HealthResponse, MetricsResponse, OtelSpanRow } from "@/lib/types";
 
 interface SystemDashboardProps {
   health: HealthResponse | null;
@@ -23,351 +28,282 @@ interface SystemDashboardProps {
   onRefresh: () => void;
 }
 
+interface SpanView {
+  row: OtelSpanRow;
+  provider: string;
+  domain: string | null;
+  preRouterMs: number | null;
+  cacheHit: boolean;
+  tokens: number;
+}
 
-const emptySubscribe = () => () => {};
+function readSpan(row: OtelSpanRow): SpanView {
+  let attrs: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = JSON.parse(row.attributes_json);
+    if (parsed && typeof parsed === "object") attrs = parsed as Record<string, unknown>;
+  } catch {
+    // A span with unreadable attributes still shows its typed columns.
+  }
+  const pre = attrs["neuroroute.pre_router_ms"];
+  const domain = attrs["neuroroute.domain"];
+  return {
+    row,
+    provider: row.gen_ai_system ?? "local",
+    domain: typeof domain === "string" ? domain : null,
+    preRouterMs: typeof pre === "number" ? pre : null,
+    cacheHit: attrs["cache_hit"] === true,
+    tokens: (row.input_tokens ?? 0) + (row.output_tokens ?? 0),
+  };
+}
 
-export function SystemDashboard({
-  health,
-  metrics,
-  healthError,
-  lastUpdatedAt,
-  onRefresh,
-}: SystemDashboardProps) {
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
+const dash = (v: number | null, f: (n: number) => string) => (v === null ? "--" : f(v));
+
+export function SystemDashboard({ health, metrics, healthError, lastUpdatedAt, onRefresh }: SystemDashboardProps) {
+  const [provider, setProvider] = useState<string>("all");
+
+  // Oldest first, so lines read left to right in time.
+  const spans = useMemo(
+    () => [...(metrics?.recent_spans ?? [])].sort((a, b) => a.created_at - b.created_at).map(readSpan),
+    [metrics],
   );
+  const providerOptions = useMemo(() => [...new Set(spans.map((s) => s.provider))].sort(), [spans]);
+  const activeProvider = provider !== "all" && !providerOptions.includes(provider) ? "all" : provider;
+  const windowed = activeProvider === "all" ? spans : spans.filter((s) => s.provider === activeProvider);
 
-  const cacheHitRatePct =
-    metrics && metrics.total_requests > 0
-      ? ((metrics.cache_hits / metrics.total_requests) * 100).toFixed(1)
-      : "--";
+  const latencies = windowed.map((s) => s.row.latency_ms).filter((v): v is number => v !== null);
+  const preRouter = windowed.map((s) => s.preRouterMs).filter((v): v is number => v !== null);
+  const costs = windowed.map((s) => s.row.cost_usd ?? 0);
+  const tokens = windowed.map((s) => s.tokens);
+  const runningHitRate = windowed.map((_, i) => (windowed.slice(0, i + 1).filter((s) => s.cacheHit).length / (i + 1)) * 100);
+  const recentHits = windowed.filter((s) => s.cacheHit).length;
 
-  const activeProviders = health?.providers ?? metrics?.providers ?? [];
+  const total = metrics?.total_requests ?? 0;
+  const hitRate = metrics && total > 0 ? (metrics.cache_hits / total) * 100 : null;
+  const tokenTotal = metrics ? metrics.total_input_tokens + metrics.total_output_tokens : null;
+  const domains = Object.entries(metrics?.domain_distribution ?? {}).sort((a, b) => b[1] - a[1]);
+  const domainTotal = domains.reduce((acc, [, n]) => acc + n, 0);
+  const providers = Object.entries(metrics?.provider_breakdown ?? {}).sort((a, b) => b[1].requests - a[1].requests);
+  const arms = metrics?.bandit_arms ?? [];
+  const windowLabel = `last ${windowed.length} span${windowed.length === 1 ? "" : "s"}${activeProvider === "all" ? "" : ` from ${activeProvider}`}`;
 
-  const domainEntries = Object.entries(metrics?.domain_distribution ?? {}).map(
-    ([domain, count]) => ({
-      domain,
-      count,
-      fill: "#64748B",
-    }),
-  );
-
-  const latencyChartData = metrics
-    ? [
-        {
-          stage: "Pre-Router",
-          ms: Number((metrics.avg_pre_router_ms ?? 0).toFixed(2)),
-          fill: "#F59E0B",
-        },
-        {
-          stage: "Total Inference",
-          ms: Number(metrics.avg_latency_ms.toFixed(2)),
-          fill: "#3B4758",
-        },
-      ]
-    : [];
+  const exportJson = () => {
+    if (!metrics) return;
+    downloadText(
+      `neuroroute-metrics-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.json`,
+      JSON.stringify({ health, metrics }, null, 2),
+      "application/json",
+    );
+  };
 
   return (
-    <div className="flex flex-1 flex-col gap-3 overflow-y-auto bg-[#0B0D10] p-3 instrument-scroll">
-      {/* Header & Refresh Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border border-[#232A34] bg-[#111419] px-3 py-2">
-        <div>
-          <h1 className="text-[16px] font-medium text-[#E6EDF3]">
-            System telemetry
-          </h1>
-          <p className="font-mono-tabular text-[12px] text-[#94A3B8]">
-            Polling GET /v1/health &amp; GET /v1/metrics · last sync {lastUpdatedAt ?? "--"}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onRefresh}
-          className="border border-[#3B4758] bg-[#0D1014] px-3 py-1.5 text-[13px] font-medium text-[#E6EDF3] transition-colors duration-120 hover:bg-[#181D24]"
-        >
-          Refresh Telemetry
-        </button>
-      </div>
+    <section aria-label="System telemetry" className="dash shell flex flex-col gap-(--gap-fluid) pb-[clamp(40px,2rem+3vw,96px)]">
+      <DashHeader
+        title="Telemetry"
+        sub={
+          <>
+            Live from GET /v1/health and GET /v1/metrics. Totals cover every recorded request; lines and recent figures
+            cover the {windowLabel}.
+          </>
+        }
+      >
+        <SelectKey
+          id="telemetry-provider"
+          label="Provider"
+          value={activeProvider}
+          onChange={setProvider}
+          options={[{ value: "all", label: "All providers" }, ...providerOptions.map((p) => ({ value: p, label: p }))]}
+        />
+        <span className="font-mono-tabular text-[12px] text-(--color-muted)">Last sync {lastUpdatedAt ?? "--"}</span>
+        <span className="ml-auto flex gap-2">
+          <button type="button" onClick={onRefresh} className="key key--sm">
+            Refresh
+          </button>
+          <button type="button" onClick={exportJson} disabled={!metrics} className="key key--sm">
+            Export JSON
+          </button>
+        </span>
+      </DashHeader>
 
       {healthError && (
-        <div
-          role="alert"
-          className="border border-[#EF4444] bg-[#111419] px-3 py-2 text-[13px] text-[#EF4444]"
-        >
-          <span className="font-mono-tabular font-medium">[BACKEND ERROR] </span>
-          <span className="text-[#E6EDF3]">{healthError}</span>
-        </div>
+        <p role="alert" className="cut border border-(--color-error) bg-(--color-paper) px-3 py-2 text-[13px] text-(--color-error)">
+          Backend unreachable: <span className="text-(--color-ink)">{healthError}</span>
+        </p>
       )}
 
-      {/* KPI Strip: Providers, Cache Hit Rate, Latency Breakdown, Cost Savings */}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {/* Active Providers */}
-        <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
-          <div className="flex items-center justify-between border-b border-[#232A34] pb-1.5">
-            <h2 className="text-[13px] font-medium text-[#E6EDF3]">Providers</h2>
-            <span
-              className={`font-mono-tabular text-[12px] font-medium ${
-                health?.status === "ok" ? "text-[#10B981]" : "text-[#EF4444]"
-              }`}
-            >
-              {health?.status === "ok" ? "ONLINE" : "OFFLINE"}
-            </span>
-          </div>
-          <ul className="font-mono-tabular mt-2 flex flex-col gap-1 text-[12px]">
-            {activeProviders.length > 0 ? (
-              activeProviders.map((prov) => (
-                <li key={prov} className="flex items-center justify-between">
-                  <span className="text-[#E6EDF3]">{prov}</span>
-                  <span className="text-[#10B981]">READY</span>
-                </li>
-              ))
-            ) : (
-              <li className="text-[#64748B]">No provider metadata reported.</li>
-            )}
-          </ul>
-          <div className="font-mono-tabular mt-2 border-t border-[#232A34] pt-1.5 text-[11px] text-[#94A3B8]">
-            Router: {health ? (health.onnx_available ? "ONNX + Semantic" : "Semantic Fallback") : "--"} · Qdrant: {health?.qdrant_collection ?? "--"}
-          </div>
-        </div>
-
-        {/* Semantic Cache Hit Rate */}
-        <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
-          <div className="flex items-center justify-between border-b border-[#232A34] pb-1.5">
-            <h2 className="text-[13px] font-medium text-[#E6EDF3]">Cache hit rate</h2>
-            <span className="font-mono-tabular text-[12px] text-[#94A3B8]">SQLite</span>
-          </div>
-          <div className="font-mono-tabular mt-2 text-[22px] font-medium text-[#E6EDF3]">
-            {cacheHitRatePct === "--" ? "--" : `${cacheHitRatePct}%`}
-          </div>
-          <dl className="font-mono-tabular mt-2 grid grid-cols-2 gap-2 border-t border-[#232A34] pt-1.5 text-[12px]">
-            <div>
-              <dt className="text-[#94A3B8]">Hits / Total</dt>
-              <dd className="text-[#E6EDF3]">
-                {metrics ? `${metrics.cache_hits} / ${metrics.total_requests}` : "--"}
-              </dd>
-            </div>
-            <div className="text-right">
-              <dt className="text-[#94A3B8]">Failovers</dt>
-              <dd className="text-[#F59E0B]">{metrics ? metrics.failovers : "--"}</dd>
-            </div>
-          </dl>
-        </div>
-
-        {/* Latency Breakdown */}
-        <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
-          <div className="flex items-center justify-between border-b border-[#232A34] pb-1.5">
-            <h2 className="text-[13px] font-medium text-[#E6EDF3]">Latency</h2>
-            <span className="font-mono-tabular text-[12px] text-[#94A3B8]">Pre vs Total</span>
-          </div>
-          <div className="font-mono-tabular mt-2 flex items-baseline gap-3">
-            <span className="text-[22px] font-medium text-[#E6EDF3]">
-              {metrics?.avg_pre_router_ms !== undefined
-                ? `${metrics.avg_pre_router_ms.toFixed(2)} ms`
-                : "--"}
-            </span>
-            <span className="text-[12px] text-[#94A3B8]">pre-router avg</span>
-          </div>
-          <dl className="font-mono-tabular mt-2 grid grid-cols-2 gap-2 border-t border-[#232A34] pt-1.5 text-[12px]">
-            <div>
-              <dt className="text-[#94A3B8]">Total Avg</dt>
-              <dd className="text-[#E6EDF3]">
-                {metrics ? `${metrics.avg_latency_ms.toFixed(1)} ms` : "--"}
-              </dd>
-            </div>
-            <div className="text-right">
-              <dt className="text-[#94A3B8]">Tokens (In/Out)</dt>
-              <dd className="text-[#E6EDF3]">
-                {metrics ? `${metrics.total_input_tokens}/${metrics.total_output_tokens}` : "--"}
-              </dd>
-            </div>
-          </dl>
-        </div>
-
-        {/* Cost Savings vs Always-Large Baseline */}
-        <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
-          <div className="flex items-center justify-between border-b border-[#232A34] pb-1.5">
-            <h2 className="text-[13px] font-medium text-[#E6EDF3]">
-              Savings vs always-frontier
-            </h2>
-            <span className="font-mono-tabular text-[12px] text-[#94A3B8]">USD</span>
-          </div>
-          <div className="font-mono-tabular mt-2 text-[22px] font-medium text-[#E6EDF3]">
-            {metrics?.cost_savings_pct !== undefined
-              ? `${metrics.cost_savings_pct.toFixed(1)}%`
-              : "--"}
-          </div>
-          <dl className="font-mono-tabular mt-2 grid grid-cols-2 gap-2 border-t border-[#232A34] pt-1.5 text-[12px]">
-            <div>
-              <dt className="text-[#94A3B8]">Actual Spend</dt>
-              <dd className="text-[#E6EDF3]">
-                {metrics ? `$${metrics.total_cost_usd.toFixed(6)}` : "--"}
-              </dd>
-            </div>
-            <div className="text-right">
-              <dt className="text-[#94A3B8]">Always-Large</dt>
-              <dd className="text-[#94A3B8]">
-                {metrics?.frontier_baseline_cost_usd !== undefined
-                  ? `$${metrics.frontier_baseline_cost_usd.toFixed(6)}`
-                  : "--"}
-              </dd>
-            </div>
-          </dl>
+      <div className="flex flex-col gap-3">
+        <h3 className="panel-title">Key metrics</h3>
+        <div className="tile-grid tile-grid--six">
+          <Tile
+            label="Requests"
+            value={metrics ? total.toLocaleString("en-US") : "--"}
+            sub={domains.length ? `across ${domains.length} domains` : "all recorded requests"}
+            viz={
+              domains.length > 1 ? (
+                <MiniBars values={domains.map(([, n]) => n)} active={0} label={`Requests per domain, ${domainLabel(domains[0][0])} most`} />
+              ) : undefined
+            }
+            cells={[
+              { label: "Providers live", value: health ? health.providers.length : "--" },
+              { label: "Failovers", value: metrics ? metrics.failovers : "--" },
+              { label: "Bandit pulls", value: metrics ? arms.reduce((acc, a) => acc + a.pulls, 0) : "--" },
+              { label: "Recent spans", value: windowed.length },
+            ]}
+          />
+          <Tile
+            label="Average latency"
+            value={metrics ? formatMs(metrics.avg_latency_ms) : "--"}
+            sub="end to end, all requests"
+            viz={<Sparkline values={latencies} label={`Latency over the ${windowLabel}`} />}
+            cells={[
+              { label: "Recent p50", value: dash(percentile(latencies, 50), formatMs) },
+              { label: "Recent p95", value: dash(percentile(latencies, 95), formatMs) },
+              { label: "Fastest recent", value: dash(latencies.length ? Math.min(...latencies) : null, formatMs) },
+              { label: "Slowest recent", value: dash(latencies.length ? Math.max(...latencies) : null, formatMs) },
+            ]}
+          />
+          <Tile
+            label="Router decision"
+            value={metrics?.avg_pre_router_ms !== undefined ? formatMs(metrics.avg_pre_router_ms) : "--"}
+            sub={health ? `${health.onnx_available ? "ONNX" : "Semantic"} router, average` : "average"}
+            viz={<Sparkline values={preRouter} label={`Router decision time over the ${windowLabel}`} />}
+            cells={[
+              { label: "Recent p50", value: dash(percentile(preRouter, 50), formatMs) },
+              { label: "Recent p95", value: dash(percentile(preRouter, 95), formatMs) },
+              { label: "Fastest recent", value: dash(preRouter.length ? Math.min(...preRouter) : null, formatMs) },
+              { label: "Slowest recent", value: dash(preRouter.length ? Math.max(...preRouter) : null, formatMs) },
+            ]}
+          />
+          <Tile
+            label="Spend"
+            value={metrics ? formatUsd(metrics.total_cost_usd) : "--"}
+            delta={
+              metrics?.frontier_baseline_cost_usd !== undefined
+                ? compare(metrics.total_cost_usd, metrics.frontier_baseline_cost_usd, "rel", "lower")
+                : undefined
+            }
+            sub={metrics?.frontier_baseline_model ? `vs ${metrics.frontier_baseline_model} on every request` : "all requests"}
+            viz={<Sparkline values={costs} label={`Cost per span over the ${windowLabel}`} />}
+            cells={[
+              { label: "Frontier baseline", value: dash(metrics?.frontier_baseline_cost_usd ?? null, formatUsd) },
+              { label: "Saved", value: dash(metrics?.cost_savings_usd ?? null, formatUsd) },
+              { label: "Per request", value: dash(metrics && total > 0 ? metrics.total_cost_usd / total : null, formatUsd) },
+              { label: "Recent spend", value: formatUsd(costs.reduce((a, b) => a + b, 0)) },
+            ]}
+          />
+          <Tile
+            label="Cache hit rate"
+            value={dash(hitRate, (v) => `${v.toFixed(1)}%`)}
+            sub={metrics ? `${metrics.cache_hits} of ${total} requests answered from cache` : "semantic cache"}
+            viz={<Sparkline values={runningHitRate} label={`Running cache hit rate over the ${windowLabel}`} />}
+            cells={[
+              { label: "Hits", value: metrics ? metrics.cache_hits : "--" },
+              { label: "Misses", value: metrics ? total - metrics.cache_hits : "--" },
+              { label: "Recent hits", value: `${recentHits} of ${windowed.length}` },
+              { label: "Recent rate", value: windowed.length ? `${((recentHits / windowed.length) * 100).toFixed(1)}%` : "--" },
+            ]}
+          />
+          <Tile
+            label="Tokens"
+            value={dash(tokenTotal, (v) => v.toLocaleString("en-US"))}
+            sub="input and output, all requests"
+            viz={<Sparkline values={tokens} label={`Tokens per span over the ${windowLabel}`} />}
+            cells={[
+              { label: "Input", value: metrics ? metrics.total_input_tokens.toLocaleString("en-US") : "--" },
+              { label: "Output", value: metrics ? metrics.total_output_tokens.toLocaleString("en-US") : "--" },
+              { label: "Per request", value: dash(tokenTotal !== null && total > 0 ? tokenTotal / total : null, (v) => v.toFixed(0)) },
+              { label: "Recent", value: tokens.reduce((a, b) => a + b, 0).toLocaleString("en-US") },
+            ]}
+          />
         </div>
       </div>
 
-      {/* Charts Row: Domain Routing Distribution & Latency Breakdown */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
-          <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
-            <h2 className="text-[14px] font-medium text-[#E6EDF3]">
-              Routes by domain
-            </h2>
-            <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
-              {domainEntries.reduce((acc, d) => acc + d.count, 0)} spans
-            </span>
-          </div>
-
-          <div className="mt-3 h-56 w-full">
-            {mounted && domainEntries.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={domainEntries} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
-                  <CartesianGrid stroke="#1E2530" strokeDasharray="3 3" vertical={false} />
-                  <XAxis
-                    dataKey="domain"
-                    tick={{ fill: "#94A3B8", fontSize: 11 }}
-                    axisLine={{ stroke: "#232A34" }}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    tick={{ fill: "#94A3B8", fontSize: 11 }}
-                    axisLine={{ stroke: "#232A34" }}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#0D1014",
-                      border: "1px solid #3B4758",
-                      color: "#E6EDF3",
-                      fontSize: 12,
-                    }}
-                  />
-                  <Bar dataKey="count" isAnimationActive={false}>
-                    {domainEntries.map((entry) => (
-                      <Cell key={entry.domain} fill={entry.fill} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+      <div className="flex flex-col gap-3">
+        <h3 className="panel-title">Breakdowns</h3>
+        <div className="panel-grid panel-grid--three">
+          <Panel title="Routes by domain" meta={`${domainTotal} routed`}>
+            {domains.length ? (
+              <BarList
+                rows={domains.map(([d, n], i) => ({
+                  key: d,
+                  label: domainLabel(d),
+                  value: n,
+                  display: `${n} (${((n / (domainTotal || 1)) * 100).toFixed(0)}%)`,
+                  active: i === 0,
+                  title: d,
+                }))}
+              />
             ) : (
-              <div className="flex h-full items-center justify-center border border-[#232A34] bg-[#0D1014] text-[12px] text-[#64748B]">
-                No domain routing spans recorded yet.
-              </div>
+              <p className="text-[12px] text-(--color-muted)">No routed requests recorded yet.</p>
             )}
-          </div>
-        </div>
-
-        <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
-          <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
-            <h2 className="text-[14px] font-medium text-[#E6EDF3]">
-              Pre-router vs total latency (ms)
-            </h2>
-            <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
-              design target: pre-router &lt;15 ms
-            </span>
-          </div>
-
-          <div className="mt-3 h-56 w-full">
-            {mounted && latencyChartData.length > 0 && (metrics?.total_requests ?? 0) > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={latencyChartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
-                  <CartesianGrid stroke="#1E2530" strokeDasharray="3 3" vertical={false} />
-                  <XAxis
-                    dataKey="stage"
-                    tick={{ fill: "#94A3B8", fontSize: 12 }}
-                    axisLine={{ stroke: "#232A34" }}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fill: "#94A3B8", fontSize: 11 }}
-                    axisLine={{ stroke: "#232A34" }}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#0D1014",
-                      border: "1px solid #3B4758",
-                      color: "#E6EDF3",
-                      fontSize: 12,
-                    }}
-                  />
-                  <Bar dataKey="ms" isAnimationActive={false}>
-                    {latencyChartData.map((entry) => (
-                      <Cell key={entry.stage} fill={entry.fill} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+          </Panel>
+          <Panel title="Requests by provider" meta={providers.length ? `${providers.length} serving` : undefined}>
+            {providers.length ? (
+              <BarList
+                rows={providers.map(([p, b], i) => ({
+                  key: p,
+                  label: p,
+                  value: b.requests,
+                  display: `${b.requests}`,
+                  active: i === 0,
+                  title: `${p}: ${formatUsd(b.cost_usd)}, ${b.failovers} failovers`,
+                }))}
+              />
             ) : (
-              <div className="flex h-full items-center justify-center border border-[#232A34] bg-[#0D1014] text-[12px] text-[#64748B]">
-                Execute queries to populate latency telemetry.
-              </div>
+              <p className="text-[12px] text-(--color-muted)">No provider breakdown reported.</p>
             )}
-          </div>
+          </Panel>
+          <Panel title="Bandit arms" meta="LinUCB pulls">
+            {arms.length ? (
+              <BarList
+                rows={arms.map((a) => ({
+                  key: a.arm,
+                  label: a.arm,
+                  value: a.pulls,
+                  display: `${a.pulls}`,
+                  active: a.pulls === Math.max(...arms.map((x) => x.pulls)) && a.pulls > 0,
+                  title: `avg score ${a.avg_score.toFixed(4)}, ${formatUsd(a.total_cost_usd)}`,
+                }))}
+              />
+            ) : (
+              <p className="text-[12px] text-(--color-muted)">No bandit arms available.</p>
+            )}
+          </Panel>
         </div>
       </div>
 
-      {/* LinUCB Contextual Bandit Arm Weights & Rewards */}
-      <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#232A34] pb-2">
-          <h2 className="text-[14px] font-medium text-[#E6EDF3]">
-            Bandit arms (LinUCB)
-          </h2>
-          <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
-            Score = lambda * quality_reward - normalized_cost
-          </span>
-        </div>
-
-        <div className="mt-2 overflow-x-auto instrument-scroll">
-          <table className="w-full border-collapse text-left text-[12px]">
+      <Panel title="Bandit arm weights" meta="score = lambda × quality − normalized cost">
+        <div className="table-scroll -mx-(--pad-panel) px-(--pad-panel)">
+          <table className="font-mono-tabular w-full border-collapse text-left text-[12px]">
             <thead>
-              <tr className="border-b border-[#232A34] text-[#94A3B8]">
-                <th className="py-1.5 pr-4 font-medium">Arm</th>
-                <th className="py-1.5 pr-4 text-right font-medium">Pulls</th>
-                <th className="py-1.5 pr-4 text-right font-medium">Total Reward</th>
-                <th className="py-1.5 pr-4 text-right font-medium">Avg Score</th>
-                <th className="py-1.5 pr-4 text-right font-medium">Total Cost</th>
-                <th className="py-1.5 font-medium">
-                  Theta Weights [{BANDIT_FEATURE_LABELS.join(", ")}]
-                </th>
+              <tr className="border-b border-(--color-rule) text-(--color-muted)">
+                <th scope="col" className="bg-(--color-paper) py-1.5 pr-4 font-medium">Arm</th>
+                <th scope="col" className="py-1.5 pr-4 text-right font-medium">Pulls</th>
+                <th scope="col" className="py-1.5 pr-4 text-right font-medium">Reward</th>
+                <th scope="col" className="py-1.5 pr-4 text-right font-medium">Avg score</th>
+                <th scope="col" className="py-1.5 pr-4 text-right font-medium">Cost</th>
+                <th scope="col" className="whitespace-nowrap py-1.5 font-medium">Weights [{BANDIT_FEATURE_LABELS.join(", ")}]</th>
               </tr>
             </thead>
-            <tbody className="font-mono-tabular">
-              {metrics?.bandit_arms?.length ? (
-                metrics.bandit_arms.map((arm) => (
-                  <tr key={arm.arm} className="border-b border-[#181D24]">
-                    <td className="py-1.5 pr-4 text-[#E6EDF3]">{arm.arm}</td>
-                    <td className="py-1.5 pr-4 text-right text-[#E6EDF3]">{arm.pulls}</td>
-                    <td className="py-1.5 pr-4 text-right text-[#94A3B8]">
+            <tbody>
+              {arms.length ? (
+                arms.map((arm) => (
+                  <tr key={arm.arm} className="border-b border-(--color-rule) bg-(--color-paper) last:border-b-0">
+                    <th scope="row" className="whitespace-nowrap py-1.5 pr-4 font-normal text-(--color-ink)">{arm.arm}</th>
+                    <td className="py-1.5 pr-4 text-right text-(--color-ink)">{arm.pulls}</td>
+                    <td className="py-1.5 pr-4 text-right text-(--color-ink-2)">
                       {arm.total_reward !== undefined ? arm.total_reward.toFixed(4) : "--"}
                     </td>
-                    <td className="py-1.5 pr-4 text-right text-[#94A3B8]">
-                      {arm.avg_score.toFixed(4)}
-                    </td>
-                    <td className="py-1.5 pr-4 text-right text-[#E6EDF3]">
-                      ${arm.total_cost_usd.toFixed(6)}
-                    </td>
-                    <td className="py-1.5 text-[#94A3B8]">
-                      {arm.weights
-                        ? `[${arm.weights.map((w) => w.toFixed(3)).join(", ")}]`
-                        : "--"}
+                    <td className="py-1.5 pr-4 text-right text-(--color-ink-2)">{arm.avg_score.toFixed(4)}</td>
+                    <td className="py-1.5 pr-4 text-right text-(--color-ink)">{formatUsd(arm.total_cost_usd)}</td>
+                    <td className="whitespace-nowrap py-1.5 text-(--color-ink-2)">
+                      {arm.weights ? `[${arm.weights.map((w) => w.toFixed(3)).join(", ")}]` : "--"}
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="py-3 text-[#64748B]">
+                  <td colSpan={6} className="py-3 text-(--color-muted)">
                     No bandit arms available.
                   </td>
                 </tr>
@@ -375,52 +311,47 @@ export function SystemDashboard({
             </tbody>
           </table>
         </div>
-      </div>
+      </Panel>
 
-      {/* Recent OTel GenAI Spans */}
-      <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
-        <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
-          <h2 className="text-[14px] font-medium text-[#E6EDF3]">
-            Recent spans
-          </h2>
-          <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
-            {metrics?.recent_spans.length ?? 0} latest
-          </span>
-        </div>
-
-        <div className="mt-2 overflow-x-auto instrument-scroll">
-          <table className="w-full border-collapse text-left text-[12px]">
+      <Panel title="Recent spans" meta={windowLabel}>
+        <div className="table-scroll -mx-(--pad-panel) px-(--pad-panel)">
+          <table className="font-mono-tabular w-full border-collapse text-left text-[12px]">
             <thead>
-              <tr className="border-b border-[#232A34] text-[#94A3B8]">
-                <th className="py-1.5 pr-3 font-medium">Span</th>
-                <th className="py-1.5 pr-3 font-medium">Provider</th>
-                <th className="py-1.5 pr-3 font-medium">Model</th>
-                <th className="py-1.5 pr-3 text-right font-medium">In / Out</th>
-                <th className="py-1.5 pr-3 text-right font-medium">Latency</th>
-                <th className="py-1.5 text-right font-medium">Cost USD</th>
+              <tr className="border-b border-(--color-rule) text-(--color-muted)">
+                <th scope="col" className="bg-(--color-paper) py-1.5 pr-3 font-medium">Span</th>
+                <th scope="col" className="py-1.5 pr-3 font-medium">Provider</th>
+                <th scope="col" className="py-1.5 pr-3 font-medium">Model</th>
+                <th scope="col" className="py-1.5 pr-3 font-medium">Domain</th>
+                <th scope="col" className="whitespace-nowrap py-1.5 pr-3 text-right font-medium">In / Out</th>
+                <th scope="col" className="py-1.5 pr-3 text-right font-medium">Latency</th>
+                <th scope="col" className="py-1.5 text-right font-medium">Cost</th>
               </tr>
             </thead>
-            <tbody className="font-mono-tabular">
-              {metrics?.recent_spans?.length ? (
-                metrics.recent_spans.map((sp) => (
-                  <tr key={sp.span_id} className="border-b border-[#181D24]">
-                    <td className="py-1.5 pr-3 text-[#E6EDF3]">{sp.name}</td>
-                    <td className="py-1.5 pr-3 text-[#94A3B8]">{sp.gen_ai_system ?? "--"}</td>
-                    <td className="py-1.5 pr-3 text-[#94A3B8]">{sp.gen_ai_request_model ?? "--"}</td>
-                    <td className="py-1.5 pr-3 text-right text-[#E6EDF3]">
-                      {sp.input_tokens ?? 0} / {sp.output_tokens ?? 0}
+            <tbody>
+              {windowed.length ? (
+                [...windowed].reverse().map(({ row, provider: p, domain: d, cacheHit }) => (
+                  <tr key={row.span_id} className="border-b border-(--color-rule) bg-(--color-paper) last:border-b-0">
+                    <th scope="row" className="whitespace-nowrap py-1.5 pr-3 font-normal text-(--color-ink)">
+                      {row.name}
+                      {cacheHit && <span className="ml-2 text-(--color-accent)">cache</span>}
+                    </th>
+                    <td className="whitespace-nowrap py-1.5 pr-3 text-(--color-ink-2)">{p}</td>
+                    <td className="whitespace-nowrap py-1.5 pr-3 text-(--color-ink-2)">{row.gen_ai_request_model ?? "--"}</td>
+                    <td className="whitespace-nowrap py-1.5 pr-3 text-(--color-ink-2)">{d ?? "--"}</td>
+                    <td className="whitespace-nowrap py-1.5 pr-3 text-right text-(--color-ink)">
+                      {row.input_tokens ?? 0} / {row.output_tokens ?? 0}
                     </td>
-                    <td className="py-1.5 pr-3 text-right text-[#E6EDF3]">
-                      {sp.latency_ms !== null ? `${sp.latency_ms.toFixed(1)} ms` : "--"}
+                    <td className="whitespace-nowrap py-1.5 pr-3 text-right text-(--color-ink)">
+                      {row.latency_ms !== null ? formatMs(row.latency_ms) : "--"}
                     </td>
-                    <td className="py-1.5 text-right text-[#E6EDF3]">
-                      {sp.cost_usd !== null ? `$${sp.cost_usd.toFixed(6)}` : "--"}
+                    <td className="whitespace-nowrap py-1.5 text-right text-(--color-ink)">
+                      {row.cost_usd !== null ? formatUsd(row.cost_usd) : "--"}
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="py-3 text-[#64748B]">
+                  <td colSpan={7} className="py-3 text-(--color-muted)">
                     No OTel GenAI spans persisted yet.
                   </td>
                 </tr>
@@ -428,7 +359,7 @@ export function SystemDashboard({
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
+      </Panel>
+    </section>
   );
 }

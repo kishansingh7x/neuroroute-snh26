@@ -22,3 +22,6 @@ eval/results/mock/
 eval/results/benchmark_report.json
 frontend/public/benchmark.json.tmp
 eval/results/live_run.log
+
+# Hallmark design-skill working files
+.hallmark/
