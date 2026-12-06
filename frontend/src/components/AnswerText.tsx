@@ -82,7 +82,7 @@ export function AnswerText({ text }: { text: string }) {
     const heading = /^#{1,6}\s+(.*)$/.exec(line);
     blocks.push(
       heading ? (
-        <p key={`h${blocks.length}`} className="mt-2 font-semibold first:mt-0">
+        <p key={`h${blocks.length}`} className="mt-2 font-medium first:mt-0">
           {inline(heading[1])}
         </p>
       ) : (
@@ -102,7 +102,7 @@ function inline(text: string): ReactNode {
   return parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
-        <strong key={i} className="font-semibold text-[#F1F5F9]">
+        <strong key={i} className="font-medium text-[#F1F5F9]">
           {part.slice(2, -2)}
         </strong>
       );

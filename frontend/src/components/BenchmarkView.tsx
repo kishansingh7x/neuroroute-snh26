@@ -104,7 +104,7 @@ export function BenchmarkView() {
   if (state.kind !== "ready") {
     return (
       <section aria-label="Benchmark report" className="m-3 border border-[#232A34] bg-[#111419] p-4">
-        <h2 className="text-[14px] font-semibold text-[#E6EDF3]">No benchmark published</h2>
+        <h2 className="text-[14px] font-medium text-[#E6EDF3]">No benchmark published</h2>
         <p className="mt-2 max-w-[72ch] text-[13px] leading-relaxed text-[#94A3B8]">
           {state.kind === "error"
             ? `The report could not be read (${state.message}).`
@@ -124,9 +124,9 @@ export function BenchmarkView() {
 
   return (
     <section aria-label="Benchmark report" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 instrument-scroll">
-      <div className="border border-[#232A34] bg-[#111419] p-3">
+      <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#232A34] pb-2">
-          <h2 className="text-[14px] font-semibold text-[#E6EDF3]">Ablation on held-out test split</h2>
+          <h2 className="text-[14px] font-medium text-[#E6EDF3]">Ablation on held-out test split</h2>
           <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
             {meta.mode} · {meta.total_queries} queries · preset {meta.preset} · failover{" "}
             {meta.allow_failover ? "allowed" : "disabled"}
@@ -204,7 +204,7 @@ export function BenchmarkView() {
 
       <div className="overflow-x-auto border border-[#232A34] bg-[#111419]">
         <table className="w-full border-collapse font-mono-tabular text-[12px]">
-          <caption className="px-3 pt-2 text-left text-[13px] font-semibold text-[#E6EDF3]">
+          <caption className="px-3 pt-2 text-left text-[13px] font-medium text-[#E6EDF3]">
             Accuracy by domain
           </caption>
           <thead>

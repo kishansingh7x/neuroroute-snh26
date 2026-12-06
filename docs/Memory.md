@@ -284,3 +284,10 @@ Grader changes made **after** inspecting live answers. Each was a correct answer
 - Health badge shows `CONNECTING` until the first `/v1/health` reply instead of a false `OFFLINE`.
 - Plainer panel and control names (`Answer`, `Event log`, `Run query`, `Examples`, …).
 - Verified: `tsc` 0, `eslint` 0, `next build` static export OK; checked in a browser against the live API at 1440×900 and 375 px (no horizontal overflow, no console errors).
+
+### 5. Design pass (2026-12-06)
+- One amber accent ("lamp" dot, `.lamp` in `globals.css`) for selected preset, online badge and running node; off-white primary button; cyan removed from chrome; green/red only for pass/fail text.
+- Route strip at the top of "Execution graph" (`RouteStrip` in `DagTracePanel.tsx`): Router → nodes that ran with per-stop latency; cache hits show Semantic cache → cached path.
+- Idle nodes no longer show `[IDLE]`; consecutive `token_delta` log rows collapse; single-colour domain chart; API URL removed from header; 4–6 px radii, 4px spacing grid, weights 400/500.
+- `docs/Design.md` updated to match (palette roles, view names, benchmark table).
+- Verified: `tsc` 0, `eslint` 0, `next build` OK; in browser at 1440×900 against the live API, a fresh math query drew Router 0.36 ms → SymPy sandbox 191.6 ms, and a cached Multi-Hop RAG query rendered.

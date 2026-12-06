@@ -23,12 +23,6 @@ interface SystemDashboardProps {
   onRefresh: () => void;
 }
 
-const DOMAIN_BAR_COLORS: Record<string, string> = {
-  factual_qa: "#10B981",
-  rag_multihop: "#38BDF8",
-  math_symbolic: "#F59E0B",
-  multimodal_high_risk: "#94A3B8",
-};
 
 const emptySubscribe = () => () => {};
 
@@ -56,7 +50,7 @@ export function SystemDashboard({
     ([domain, count]) => ({
       domain,
       count,
-      fill: DOMAIN_BAR_COLORS[domain] ?? "#64748B",
+      fill: "#64748B",
     }),
   );
 
@@ -65,12 +59,12 @@ export function SystemDashboard({
         {
           stage: "Pre-Router",
           ms: Number((metrics.avg_pre_router_ms ?? 0).toFixed(2)),
-          fill: "#10B981",
+          fill: "#F59E0B",
         },
         {
           stage: "Total Inference",
           ms: Number(metrics.avg_latency_ms.toFixed(2)),
-          fill: "#38BDF8",
+          fill: "#3B4758",
         },
       ]
     : [];
@@ -80,7 +74,7 @@ export function SystemDashboard({
       {/* Header & Refresh Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border border-[#232A34] bg-[#111419] px-3 py-2">
         <div>
-          <h1 className="text-[16px] font-semibold text-[#E6EDF3]">
+          <h1 className="text-[16px] font-medium text-[#E6EDF3]">
             System telemetry
           </h1>
           <p className="font-mono-tabular text-[12px] text-[#94A3B8]">
@@ -101,7 +95,7 @@ export function SystemDashboard({
           role="alert"
           className="border border-[#EF4444] bg-[#111419] px-3 py-2 text-[13px] text-[#EF4444]"
         >
-          <span className="font-mono-tabular font-semibold">[BACKEND ERROR] </span>
+          <span className="font-mono-tabular font-medium">[BACKEND ERROR] </span>
           <span className="text-[#E6EDF3]">{healthError}</span>
         </div>
       )}
@@ -109,11 +103,11 @@ export function SystemDashboard({
       {/* KPI Strip: Providers, Cache Hit Rate, Latency Breakdown, Cost Savings */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         {/* Active Providers */}
-        <div className="border border-[#232A34] bg-[#111419] p-3">
+        <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
           <div className="flex items-center justify-between border-b border-[#232A34] pb-1.5">
-            <h2 className="text-[13px] font-semibold text-[#E6EDF3]">Providers</h2>
+            <h2 className="text-[13px] font-medium text-[#E6EDF3]">Providers</h2>
             <span
-              className={`font-mono-tabular text-[12px] font-semibold ${
+              className={`font-mono-tabular text-[12px] font-medium ${
                 health?.status === "ok" ? "text-[#10B981]" : "text-[#EF4444]"
               }`}
             >
@@ -138,12 +132,12 @@ export function SystemDashboard({
         </div>
 
         {/* Semantic Cache Hit Rate */}
-        <div className="border border-[#232A34] bg-[#111419] p-3">
+        <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
           <div className="flex items-center justify-between border-b border-[#232A34] pb-1.5">
-            <h2 className="text-[13px] font-semibold text-[#E6EDF3]">Cache hit rate</h2>
-            <span className="font-mono-tabular text-[12px] text-[#10B981]">SQLite</span>
+            <h2 className="text-[13px] font-medium text-[#E6EDF3]">Cache hit rate</h2>
+            <span className="font-mono-tabular text-[12px] text-[#94A3B8]">SQLite</span>
           </div>
-          <div className="font-mono-tabular mt-2 text-[22px] font-semibold text-[#E6EDF3]">
+          <div className="font-mono-tabular mt-2 text-[22px] font-medium text-[#E6EDF3]">
             {cacheHitRatePct === "--" ? "--" : `${cacheHitRatePct}%`}
           </div>
           <dl className="font-mono-tabular mt-2 grid grid-cols-2 gap-2 border-t border-[#232A34] pt-1.5 text-[12px]">
@@ -161,13 +155,13 @@ export function SystemDashboard({
         </div>
 
         {/* Latency Breakdown */}
-        <div className="border border-[#232A34] bg-[#111419] p-3">
+        <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
           <div className="flex items-center justify-between border-b border-[#232A34] pb-1.5">
-            <h2 className="text-[13px] font-semibold text-[#E6EDF3]">Latency</h2>
-            <span className="font-mono-tabular text-[12px] text-[#38BDF8]">Pre vs Total</span>
+            <h2 className="text-[13px] font-medium text-[#E6EDF3]">Latency</h2>
+            <span className="font-mono-tabular text-[12px] text-[#94A3B8]">Pre vs Total</span>
           </div>
           <div className="font-mono-tabular mt-2 flex items-baseline gap-3">
-            <span className="text-[22px] font-semibold text-[#10B981]">
+            <span className="text-[22px] font-medium text-[#E6EDF3]">
               {metrics?.avg_pre_router_ms !== undefined
                 ? `${metrics.avg_pre_router_ms.toFixed(2)} ms`
                 : "--"}
@@ -191,14 +185,14 @@ export function SystemDashboard({
         </div>
 
         {/* Cost Savings vs Always-Large Baseline */}
-        <div className="border border-[#232A34] bg-[#111419] p-3">
+        <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
           <div className="flex items-center justify-between border-b border-[#232A34] pb-1.5">
-            <h2 className="text-[13px] font-semibold text-[#E6EDF3]">
+            <h2 className="text-[13px] font-medium text-[#E6EDF3]">
               Savings vs always-frontier
             </h2>
-            <span className="font-mono-tabular text-[12px] text-[#10B981]">USD</span>
+            <span className="font-mono-tabular text-[12px] text-[#94A3B8]">USD</span>
           </div>
-          <div className="font-mono-tabular mt-2 text-[22px] font-semibold text-[#10B981]">
+          <div className="font-mono-tabular mt-2 text-[22px] font-medium text-[#E6EDF3]">
             {metrics?.cost_savings_pct !== undefined
               ? `${metrics.cost_savings_pct.toFixed(1)}%`
               : "--"}
@@ -224,9 +218,9 @@ export function SystemDashboard({
 
       {/* Charts Row: Domain Routing Distribution & Latency Breakdown */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <div className="border border-[#232A34] bg-[#111419] p-3">
+        <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
           <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
-            <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
+            <h2 className="text-[14px] font-medium text-[#E6EDF3]">
               Routes by domain
             </h2>
             <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
@@ -274,9 +268,9 @@ export function SystemDashboard({
           </div>
         </div>
 
-        <div className="border border-[#232A34] bg-[#111419] p-3">
+        <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
           <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
-            <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
+            <h2 className="text-[14px] font-medium text-[#E6EDF3]">
               Pre-router vs total latency (ms)
             </h2>
             <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
@@ -325,9 +319,9 @@ export function SystemDashboard({
       </div>
 
       {/* LinUCB Contextual Bandit Arm Weights & Rewards */}
-      <div className="border border-[#232A34] bg-[#111419] p-3">
+      <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#232A34] pb-2">
-          <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
+          <h2 className="text-[14px] font-medium text-[#E6EDF3]">
             Bandit arms (LinUCB)
           </h2>
           <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
@@ -358,10 +352,10 @@ export function SystemDashboard({
                     <td className="py-1.5 pr-4 text-right text-[#94A3B8]">
                       {arm.total_reward !== undefined ? arm.total_reward.toFixed(4) : "--"}
                     </td>
-                    <td className="py-1.5 pr-4 text-right text-[#38BDF8]">
+                    <td className="py-1.5 pr-4 text-right text-[#94A3B8]">
                       {arm.avg_score.toFixed(4)}
                     </td>
-                    <td className="py-1.5 pr-4 text-right text-[#10B981]">
+                    <td className="py-1.5 pr-4 text-right text-[#E6EDF3]">
                       ${arm.total_cost_usd.toFixed(6)}
                     </td>
                     <td className="py-1.5 text-[#94A3B8]">
@@ -384,9 +378,9 @@ export function SystemDashboard({
       </div>
 
       {/* Recent OTel GenAI Spans */}
-      <div className="border border-[#232A34] bg-[#111419] p-3">
+      <div className="rounded-md border border-[#232A34] bg-[#111419] p-3">
         <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
-          <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
+          <h2 className="text-[14px] font-medium text-[#E6EDF3]">
             Recent spans
           </h2>
           <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
@@ -412,14 +406,14 @@ export function SystemDashboard({
                   <tr key={sp.span_id} className="border-b border-[#181D24]">
                     <td className="py-1.5 pr-3 text-[#E6EDF3]">{sp.name}</td>
                     <td className="py-1.5 pr-3 text-[#94A3B8]">{sp.gen_ai_system ?? "--"}</td>
-                    <td className="py-1.5 pr-3 text-[#38BDF8]">{sp.gen_ai_request_model ?? "--"}</td>
+                    <td className="py-1.5 pr-3 text-[#94A3B8]">{sp.gen_ai_request_model ?? "--"}</td>
                     <td className="py-1.5 pr-3 text-right text-[#E6EDF3]">
                       {sp.input_tokens ?? 0} / {sp.output_tokens ?? 0}
                     </td>
                     <td className="py-1.5 pr-3 text-right text-[#E6EDF3]">
                       {sp.latency_ms !== null ? `${sp.latency_ms.toFixed(1)} ms` : "--"}
                     </td>
-                    <td className="py-1.5 text-right text-[#10B981]">
+                    <td className="py-1.5 text-right text-[#E6EDF3]">
                       {sp.cost_usd !== null ? `$${sp.cost_usd.toFixed(6)}` : "--"}
                     </td>
                   </tr>

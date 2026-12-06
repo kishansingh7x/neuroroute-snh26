@@ -36,8 +36,19 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.lamp {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: var(--sig-warn);
+  vertical-align: middle;
+}
+
+.instrument-scroll::-webkit-scrollbar-thumb { border-radius: 3px; }
+
 ::selection {
-  background-color: #38bdf8;
+  background-color: #f59e0b;
   color: #0b0d10;
 }
 

@@ -369,26 +369,24 @@ export function ConsoleApp() {
       {/* Top Command Bar */}
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#232A34] bg-[#111419] px-3 py-2 lg:min-h-[48px] lg:py-0">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="font-mono-tabular text-[13px] font-semibold text-[#E6EDF3]">
+          <span className="font-mono-tabular text-[13px] font-medium text-[#E6EDF3]">
             NeuroRoute // SNH-AI-02
           </span>
           <span
-            className={`font-mono-tabular border px-2 py-0.5 text-[11px] font-semibold ${
+            className={`font-mono-tabular inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium ${
               health?.status === "ok"
-                ? "border-[#10B981] text-[#10B981]"
+                ? "border-[#232A34] text-[#94A3B8]"
                 : !health && !effectiveTelemetryError
                   ? "border-[#3B4758] text-[#94A3B8]"
                   : "border-[#EF4444] text-[#EF4444]"
             }`}
           >
+            {health?.status === "ok" && <span aria-hidden className="lamp mr-2" />}
             {health?.status === "ok"
-              ? `ONLINE · ${health.onnx_available ? "ONNX" : "SEMANTIC"} · max_hops=${health.max_hops}`
+              ? `online · ${health.onnx_available ? "onnx" : "semantic"} router · ${health.max_hops} hops max`
               : !health && !effectiveTelemetryError
-                ? "CONNECTING"
-                : "OFFLINE"}
-          </span>
-          <span className="font-mono-tabular hidden text-[11px] text-[#94A3B8] sm:inline">
-            {API_BASE_URL || "NEXT_PUBLIC_API_BASE_URL unset"}
+                ? "connecting"
+                : "offline"}
           </span>
         </div>
 
@@ -396,7 +394,7 @@ export function ConsoleApp() {
         <div
           role="group"
           aria-label="Inference budget preset"
-          className="flex flex-wrap items-center border border-[#232A34] bg-[#0D1014]"
+          className="flex flex-wrap items-center overflow-hidden rounded-md border border-[#232A34] bg-[#0D1014]"
         >
           {PRESET_OPTIONS.map((opt) => {
             const active = preset === opt.id;
@@ -406,12 +404,13 @@ export function ConsoleApp() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setPreset(opt.id)}
-                className={`px-2.5 py-1 text-[12px] font-medium transition-colors duration-120 ${
+                className={`px-3 py-1 text-[12px] font-medium transition-colors duration-120 ${
                   active
-                    ? "bg-[#181D24] text-[#F59E0B]"
+                    ? "bg-[#232A34] text-[#E6EDF3]"
                     : "text-[#94A3B8] hover:bg-[#181D24] hover:text-[#E6EDF3]"
                 }`}
               >
+                {active && <span aria-hidden className="lamp mr-2" />}
                 {opt.label}
               </button>
             );
@@ -419,14 +418,14 @@ export function ConsoleApp() {
         </div>
 
         {/* View Switcher */}
-        <nav aria-label="Workspace views" className="flex items-center border border-[#232A34] bg-[#0D1014]">
+        <nav aria-label="Workspace views" className="flex items-center overflow-hidden rounded-md border border-[#232A34] bg-[#0D1014]">
           <button
             type="button"
             aria-pressed={view === "console"}
             onClick={() => switchView("console")}
-            className={`px-2.5 py-1 text-[12px] font-medium transition-colors duration-120 ${
+            className={`px-3 py-1 text-[12px] font-medium transition-colors duration-120 ${
               view === "console"
-                ? "bg-[#181D24] text-[#38BDF8]"
+                ? "bg-[#232A34] text-[#E6EDF3]"
                 : "text-[#94A3B8] hover:bg-[#181D24] hover:text-[#E6EDF3]"
             }`}
           >
@@ -436,9 +435,9 @@ export function ConsoleApp() {
             type="button"
             aria-pressed={view === "telemetry"}
             onClick={() => switchView("telemetry")}
-            className={`px-2.5 py-1 text-[12px] font-medium transition-colors duration-120 ${
+            className={`px-3 py-1 text-[12px] font-medium transition-colors duration-120 ${
               view === "telemetry"
-                ? "bg-[#181D24] text-[#38BDF8]"
+                ? "bg-[#232A34] text-[#E6EDF3]"
                 : "text-[#94A3B8] hover:bg-[#181D24] hover:text-[#E6EDF3]"
             }`}
           >
@@ -448,9 +447,9 @@ export function ConsoleApp() {
             type="button"
             aria-pressed={view === "benchmark"}
             onClick={() => switchView("benchmark")}
-            className={`px-2.5 py-1 text-[12px] font-medium transition-colors duration-120 ${
+            className={`px-3 py-1 text-[12px] font-medium transition-colors duration-120 ${
               view === "benchmark"
-                ? "bg-[#181D24] text-[#38BDF8]"
+                ? "bg-[#232A34] text-[#E6EDF3]"
                 : "text-[#94A3B8] hover:bg-[#181D24] hover:text-[#E6EDF3]"
             }`}
           >
@@ -485,7 +484,7 @@ export function ConsoleApp() {
               <div>
                 <label
                   htmlFor="query-input"
-                  className="block text-[13px] font-semibold text-[#E6EDF3]"
+                  className="block text-[13px] font-medium text-[#E6EDF3]"
                 >
                   Query
                 </label>
@@ -498,7 +497,7 @@ export function ConsoleApp() {
                     if (formError) setFormError(null);
                   }}
                   placeholder="Ask a question, paste an expression like integrate(x**2, x), or attach an image or audio clip"
-                  className="mt-1.5 w-full border border-[#232A34] bg-[#0D1014] p-2.5 text-[16px] leading-snug text-[#E6EDF3] placeholder:text-[#64748B] focus:border-[#3B4758] sm:text-[14px]"
+                  className="mt-1.5 w-full border border-[#232A34] bg-[#0D1014] p-3 text-[16px] leading-snug text-[#E6EDF3] placeholder:text-[#64748B] focus:border-[#3B4758] sm:text-[14px]"
                 />
                 {formError && (
                   <p role="alert" className="mt-1 text-[12px] text-[#EF4444]">
@@ -511,14 +510,14 @@ export function ConsoleApp() {
               </div>
 
               {/* Sample Quick-Fill Prompts (All 4 Domains) */}
-              <div className="border border-[#232A34] bg-[#0D1014] p-2.5">
+              <div className="rounded-md border border-[#232A34] bg-[#0D1014] p-3">
                 <div className="flex items-center justify-between border-b border-[#232A34] pb-1.5">
-                  <span className="text-[12px] font-semibold text-[#E6EDF3]">
+                  <span className="text-[12px] font-medium text-[#E6EDF3]">
                     Examples
                   </span>
                   <span className="font-mono-tabular text-[11px] text-[#94A3B8]">one per route</span>
                 </div>
-                <div className="mt-2 grid grid-cols-2 gap-1.5">
+                <div className="mt-2 grid grid-cols-2 gap-2">
                   {SAMPLE_PROMPTS.map((sample) => (
                     <button
                       key={sample.domain}
@@ -529,7 +528,7 @@ export function ConsoleApp() {
                         setPromptHint(sample.requiresMediaHint ?? null);
                         setFormError(null);
                       }}
-                      className="border border-[#232A34] bg-[#111419] px-2 py-1.5 text-left text-[12px] text-[#E6EDF3] transition-colors duration-120 hover:border-[#3B4758] hover:bg-[#181D24]"
+                      className="rounded-md border border-[#232A34] bg-[#111419] px-2 py-1.5 text-left text-[12px] text-[#E6EDF3] transition-colors duration-120 hover:border-[#3B4758] hover:bg-[#181D24]"
                     >
                       <span className="block font-medium">{sample.label}</span>
                       <span className="font-mono-tabular block text-[10px] text-[#94A3B8]">
@@ -541,10 +540,10 @@ export function ConsoleApp() {
               </div>
 
               {/* Optional Media Attachment */}
-              <div className="border border-[#232A34] bg-[#0D1014] p-2.5">
+              <div className="rounded-md border border-[#232A34] bg-[#0D1014] p-3">
                 <label
                   htmlFor="media-file"
-                  className="block text-[12px] font-semibold text-[#E6EDF3]"
+                  className="block text-[12px] font-medium text-[#E6EDF3]"
                 >
                   Image or audio (optional)
                 </label>
@@ -557,12 +556,12 @@ export function ConsoleApp() {
                   type="file"
                   accept="image/png,image/jpeg,audio/wav,audio/mpeg"
                   onChange={handleFileChange}
-                  className="mt-2 block w-full text-[12px] text-[#94A3B8] file:mr-2 file:border file:border-[#3B4758] file:bg-[#111419] file:px-2.5 file:py-1 file:text-[12px] file:text-[#E6EDF3]"
+                  className="mt-2 block w-full text-[12px] text-[#94A3B8] file:mr-2 file:border file:border-[#3B4758] file:bg-[#111419] file:px-3 file:py-1 file:text-[12px] file:text-[#E6EDF3]"
                 />
                 {attachment && (
                   <div className="font-mono-tabular mt-2 flex items-center justify-between gap-2 border border-[#232A34] bg-[#111419] px-2 py-1.5 text-[11px]">
                     <div className="min-w-0 truncate">
-                      <span className="text-[#10B981]">{attachment.media.mime_type}</span>
+                      <span className="text-[#E6EDF3]">{attachment.media.mime_type}</span>
                       <span className="text-[#94A3B8]">
                         {" "}
                         · {formatBytes(attachment.sizeBytes)} · {attachment.fileName}
@@ -585,14 +584,14 @@ export function ConsoleApp() {
                   <button
                     type="button"
                     onClick={handleCancel}
-                    className="flex-1 border border-[#EF4444] bg-[#0D1014] px-3 py-2 text-[13px] font-semibold text-[#EF4444] transition-colors duration-120 hover:bg-[#181D24]"
+                    className="flex-1 rounded-md border border-[#EF4444] bg-[#0D1014] px-3 py-2 text-[13px] font-medium text-[#EF4444] transition-colors duration-120 hover:bg-[#181D24]"
                   >
                     Stop
                   </button>
                 ) : (
                   <button
                     type="submit"
-                    className="flex-1 border border-[#10B981] bg-[#10B981] px-3 py-2 text-[13px] font-semibold text-[#0B0D10] transition-opacity duration-120 hover:opacity-90"
+                    className="flex-1 rounded-md border border-[#E6EDF3] bg-[#E6EDF3] px-3 py-2 text-[13px] font-medium text-[#0B0D10] transition-colors duration-120 hover:bg-[#CBD5E1]"
                   >
                     Run query
                   </button>
@@ -602,7 +601,7 @@ export function ConsoleApp() {
                   <button
                     type="button"
                     onClick={() => void executeInference()}
-                    className="border border-[#F59E0B] bg-[#0D1014] px-3 py-2 text-[13px] font-semibold text-[#F59E0B] transition-colors duration-120 hover:bg-[#181D24]"
+                    className="rounded-md border border-[#F59E0B] bg-[#0D1014] px-3 py-2 text-[13px] font-medium text-[#F59E0B] transition-colors duration-120 hover:bg-[#181D24]"
                   >
                     Retry
                   </button>
@@ -611,13 +610,13 @@ export function ConsoleApp() {
             </form>
 
             {/* Backend Connection / Polling Status */}
-            <div className="mt-auto border border-[#232A34] bg-[#0D1014] p-2.5 text-[12px]">
+            <div className="mt-auto border border-[#232A34] bg-[#0D1014] p-3 text-[12px]">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-[#E6EDF3]">Backend</span>
+                <span className="font-medium text-[#E6EDF3]">Backend</span>
                 <button
                   type="button"
                   onClick={() => void fetchTelemetry()}
-                  className="font-mono-tabular text-[11px] text-[#38BDF8] hover:underline"
+                  className="font-mono-tabular text-[11px] text-[#94A3B8] hover:text-[#E6EDF3]"
                 >
                   Refresh
                 </button>

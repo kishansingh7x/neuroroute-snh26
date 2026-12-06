@@ -48,12 +48,12 @@ export function TelemetryInspector({
       className="flex min-w-0 flex-col gap-3 border-t border-[#232A34] bg-[#111419] p-3 lg:border-t-0 lg:border-l lg:overflow-y-auto instrument-scroll"
     >
       {/* Multi-Signal Confidence Gate */}
-      <div className="border border-[#232A34] bg-[#0D1014] p-2.5">
+      <div className="rounded-md border border-[#232A34] bg-[#0D1014] p-3">
         <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
-          <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
+          <h2 className="text-[14px] font-medium text-[#E6EDF3]">
             Confidence Gate · Hop {finalResult?.hops_used ?? latestGate?.hop ?? 0}/{health?.max_hops ?? 2}
           </h2>
-          <span className={`font-mono-tabular text-[12px] font-semibold ${gateColor}`}>
+          <span className={`font-mono-tabular text-[12px] font-medium ${gateColor}`}>
             {gateVerdict}
           </span>
         </div>
@@ -95,9 +95,9 @@ export function TelemetryInspector({
       </div>
 
       {/* Exact Trace Cost & Token Ledger */}
-      <div className="border border-[#232A34] bg-[#0D1014] p-2.5">
+      <div className="rounded-md border border-[#232A34] bg-[#0D1014] p-3">
         <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
-          <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
+          <h2 className="text-[14px] font-medium text-[#E6EDF3]">
             Cost &amp; latency
           </h2>
           <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
@@ -123,7 +123,7 @@ export function TelemetryInspector({
             </tr>
             <tr className="border-b border-[#181D24]">
               <td className="py-1.5 text-[#94A3B8]">Pre-Router</td>
-              <td className="py-1.5 text-right text-[#10B981]">
+              <td className="py-1.5 text-right text-[#E6EDF3]">
                 {finalResult ? `${finalResult.telemetry.pre_router_ms.toFixed(2)} ms` : "--"}
               </td>
             </tr>
@@ -143,7 +143,7 @@ export function TelemetryInspector({
             </tr>
             <tr>
               <td className="py-1.5 text-[#94A3B8]">Cost (USD)</td>
-              <td className="py-1.5 text-right text-[#10B981]">
+              <td className="py-1.5 text-right text-[#E6EDF3]">
                 {finalResult ? `$${finalResult.telemetry.cost_usd.toFixed(6)}` : "--"}
               </td>
             </tr>
@@ -152,9 +152,9 @@ export function TelemetryInspector({
       </div>
 
       {/* Live System & LinUCB Bandit Summary */}
-      <div className="border border-[#232A34] bg-[#0D1014] p-2.5">
+      <div className="rounded-md border border-[#232A34] bg-[#0D1014] p-3">
         <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
-          <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
+          <h2 className="text-[14px] font-medium text-[#E6EDF3]">
             Bandit &amp; cache
           </h2>
           <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
@@ -189,7 +189,7 @@ export function TelemetryInspector({
                 <tr key={arm.arm} className="border-b border-[#181D24]">
                   <td className="py-1.5 text-[#E6EDF3]">{arm.arm}</td>
                   <td className="py-1.5 text-right text-[#94A3B8]">{arm.pulls}</td>
-                  <td className="py-1.5 text-right text-[#38BDF8]">{arm.avg_score.toFixed(3)}</td>
+                  <td className="py-1.5 text-right text-[#E6EDF3]">{arm.avg_score.toFixed(3)}</td>
                 </tr>
               ))
             ) : (
