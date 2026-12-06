@@ -277,3 +277,10 @@ Grader changes made **after** inspecting live answers. Each was a correct answer
 - RAG: Lumora-7 brightness/runtime → path `router:semantic → crag_rag → tier_2_mid`, CRAG `Correct`, `grounded true`, answer `1,450 nits` / `2.2 hours` (matches gold).
 - Pages bundle contains the API URL; `/benchmark.json` served (live report); CORS preflight from `https://neuroroute.pages.dev` → 200.
 - CORS locked: `CORS_ALLOW_ORIGINS=https://neuroroute.pages.dev,http://localhost:3000`; preflight from the Pages origin returns that origin, a foreign origin is rejected (400).
+
+### 4. Console polish (2026-12-06, after deploy)
+- Answers render the Markdown subset models emit (paragraphs, headings, lists, tables, `**bold**`, `` `code` ``) as React elements via `frontend/src/components/AnswerText.tsx`; no HTML injection.
+- Route panel: long domain values truncate instead of overlapping; DAG node labels shortened so none are clipped; pre-router latency no longer coloured as a pass state.
+- Health badge shows `CONNECTING` until the first `/v1/health` reply instead of a false `OFFLINE`.
+- Plainer panel and control names (`Answer`, `Event log`, `Run query`, `Examples`, …).
+- Verified: `tsc` 0, `eslint` 0, `next build` static export OK; checked in a browser against the live API at 1440×900 and 375 px (no horizontal overflow, no console errors).

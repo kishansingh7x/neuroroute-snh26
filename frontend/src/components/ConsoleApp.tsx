@@ -376,12 +376,16 @@ export function ConsoleApp() {
             className={`font-mono-tabular border px-2 py-0.5 text-[11px] font-semibold ${
               health?.status === "ok"
                 ? "border-[#10B981] text-[#10B981]"
-                : "border-[#EF4444] text-[#EF4444]"
+                : !health && !effectiveTelemetryError
+                  ? "border-[#3B4758] text-[#94A3B8]"
+                  : "border-[#EF4444] text-[#EF4444]"
             }`}
           >
             {health?.status === "ok"
               ? `ONLINE · ${health.onnx_available ? "ONNX" : "SEMANTIC"} · max_hops=${health.max_hops}`
-              : "OFFLINE"}
+              : !health && !effectiveTelemetryError
+                ? "CONNECTING"
+                : "OFFLINE"}
           </span>
           <span className="font-mono-tabular hidden text-[11px] text-[#94A3B8] sm:inline">
             {API_BASE_URL || "NEXT_PUBLIC_API_BASE_URL unset"}
@@ -426,7 +430,7 @@ export function ConsoleApp() {
                 : "text-[#94A3B8] hover:bg-[#181D24] hover:text-[#E6EDF3]"
             }`}
           >
-            Live Console
+            Console
           </button>
           <button
             type="button"
@@ -438,7 +442,7 @@ export function ConsoleApp() {
                 : "text-[#94A3B8] hover:bg-[#181D24] hover:text-[#E6EDF3]"
             }`}
           >
-            Telemetry &amp; Bandit
+            Telemetry
           </button>
           <button
             type="button"
@@ -483,7 +487,7 @@ export function ConsoleApp() {
                   htmlFor="query-input"
                   className="block text-[13px] font-semibold text-[#E6EDF3]"
                 >
-                  Query Stimulus
+                  Query
                 </label>
                 <textarea
                   id="query-input"
@@ -493,7 +497,7 @@ export function ConsoleApp() {
                     setQuery(e.target.value);
                     if (formError) setFormError(null);
                   }}
-                  placeholder="Enter a factual, multi-hop RAG, symbolic math, or multimodal prompt..."
+                  placeholder="Ask a question, paste an expression like integrate(x**2, x), or attach an image or audio clip"
                   className="mt-1.5 w-full border border-[#232A34] bg-[#0D1014] p-2.5 text-[16px] leading-snug text-[#E6EDF3] placeholder:text-[#64748B] focus:border-[#3B4758] sm:text-[14px]"
                 />
                 {formError && (
@@ -510,9 +514,9 @@ export function ConsoleApp() {
               <div className="border border-[#232A34] bg-[#0D1014] p-2.5">
                 <div className="flex items-center justify-between border-b border-[#232A34] pb-1.5">
                   <span className="text-[12px] font-semibold text-[#E6EDF3]">
-                    Calibration Sample Prompts
+                    Examples
                   </span>
-                  <span className="font-mono-tabular text-[11px] text-[#94A3B8]">4 domains</span>
+                  <span className="font-mono-tabular text-[11px] text-[#94A3B8]">one per route</span>
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-1.5">
                   {SAMPLE_PROMPTS.map((sample) => (
@@ -542,10 +546,10 @@ export function ConsoleApp() {
                   htmlFor="media-file"
                   className="block text-[12px] font-semibold text-[#E6EDF3]"
                 >
-                  Media Attachment (Optional Base64)
+                  Image or audio (optional)
                 </label>
                 <p className="mt-0.5 text-[11px] text-[#94A3B8]">
-                  PNG, JPEG, WAV, or MP3 encoded as MediaAttachment.
+                  PNG, JPEG, WAV or MP3.
                 </p>
                 <input
                   ref={fileInputRef}
@@ -583,14 +587,14 @@ export function ConsoleApp() {
                     onClick={handleCancel}
                     className="flex-1 border border-[#EF4444] bg-[#0D1014] px-3 py-2 text-[13px] font-semibold text-[#EF4444] transition-colors duration-120 hover:bg-[#181D24]"
                   >
-                    Cancel Stream
+                    Stop
                   </button>
                 ) : (
                   <button
                     type="submit"
                     className="flex-1 border border-[#10B981] bg-[#10B981] px-3 py-2 text-[13px] font-semibold text-[#0B0D10] transition-opacity duration-120 hover:opacity-90"
                   >
-                    Execute Trace
+                    Run query
                   </button>
                 )}
 
@@ -609,13 +613,13 @@ export function ConsoleApp() {
             {/* Backend Connection / Polling Status */}
             <div className="mt-auto border border-[#232A34] bg-[#0D1014] p-2.5 text-[12px]">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-[#E6EDF3]">Telemetry Polling</span>
+                <span className="font-semibold text-[#E6EDF3]">Backend</span>
                 <button
                   type="button"
                   onClick={() => void fetchTelemetry()}
                   className="font-mono-tabular text-[11px] text-[#38BDF8] hover:underline"
                 >
-                  Sync
+                  Refresh
                 </button>
               </div>
               <div className="font-mono-tabular mt-1 text-[11px] text-[#94A3B8]">

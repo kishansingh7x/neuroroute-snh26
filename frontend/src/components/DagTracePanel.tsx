@@ -1,5 +1,6 @@
 "use client";
 
+import { AnswerText } from "@/components/AnswerText";
 import type {
   DagNodeRuntimeState,
   GateCheckEvent,
@@ -74,14 +75,14 @@ export function DagTracePanel({
       <div className="border border-[#232A34] bg-[#0D1014] p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#232A34] pb-2">
           <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
-            Zero-LLM Pre-Router &amp; Route Decision
+            Route decision
           </h2>
           <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
             {routeDecision ? `trace ${routeDecision.trace_id.slice(0, 8)}` : isStreaming ? "awaiting route_decision" : "idle"}
           </span>
         </div>
 
-        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-[12px] sm:grid-cols-3 xl:grid-cols-6">
+        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-[12px] sm:grid-cols-3">
           <div>
             <dt className="text-[#94A3B8]">Source</dt>
             <dd className="font-mono-tabular mt-0.5 text-[#38BDF8]">
@@ -90,7 +91,7 @@ export function DagTracePanel({
           </div>
           <div>
             <dt className="text-[#94A3B8]">Domain</dt>
-            <dd className="font-mono-tabular mt-0.5 text-[#E6EDF3]">
+            <dd className="font-mono-tabular mt-0.5 truncate text-[#E6EDF3]" title={routeDecision?.domain ?? undefined}>
               {routeDecision?.domain ?? "--"}
             </dd>
           </div>
@@ -114,7 +115,7 @@ export function DagTracePanel({
           </div>
           <div>
             <dt className="text-[#94A3B8]">Pre-Router</dt>
-            <dd className="font-mono-tabular mt-0.5 text-[#10B981]">
+            <dd className="font-mono-tabular mt-0.5 text-[#E6EDF3]">
               {routeDecision ? `${routeDecision.pre_router_ms.toFixed(2)} ms` : "--"}
             </dd>
           </div>
@@ -164,7 +165,7 @@ export function DagTracePanel({
       <div className="border border-[#232A34] bg-[#0D1014] p-2.5">
         <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
           <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
-            Execution DAG Topology
+            Execution graph
           </h2>
           <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
             {finalResult
@@ -184,7 +185,7 @@ export function DagTracePanel({
                 className={`border ${st.border} bg-[#111419] p-2 transition-[border-color] duration-120`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-[12px] font-medium text-[#E6EDF3]">
+                  <span className="text-[12px] font-medium leading-tight text-[#E6EDF3]">
                     {node.label}
                   </span>
                   <span className={`font-mono-tabular shrink-0 text-[11px] font-semibold ${st.badge}`}>
@@ -227,7 +228,7 @@ export function DagTracePanel({
       <div className="border border-[#232A34] bg-[#0D1014] p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#232A34] pb-2">
           <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
-            Synthesized Response Stream
+            Answer
           </h2>
           <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
             {finalResult
@@ -238,19 +239,19 @@ export function DagTracePanel({
           </span>
         </div>
 
-        <div className="mt-2 min-h-[112px] whitespace-pre-wrap break-words bg-[#0B0D10] p-2.5 text-[14px] leading-relaxed text-[#E6EDF3]">
+        <div className="mt-2 min-h-[112px] break-words bg-[#0B0D10] p-2.5 text-[14px] leading-relaxed text-[#E6EDF3]">
           {displayedAnswer ? (
-            displayedAnswer
+            <AnswerText text={displayedAnswer} />
           ) : (
             <span className="text-[#64748B]">
-              Submit a query or load a calibration prompt to stream SSE events and token deltas.
+              Run a query to see the route, each node and the answer here.
             </span>
           )}
         </div>
 
         {finalResult && (
           <div className="font-mono-tabular mt-2 flex flex-wrap gap-3 border-t border-[#232A34] pt-2 text-[11px] text-[#94A3B8]">
-            <span>path: {finalResult.execution_path.join(" -> ")}</span>
+            <span>path: {finalResult.execution_path.join(" → ")}</span>
           </div>
         )}
       </div>
@@ -259,10 +260,10 @@ export function DagTracePanel({
       <div className="border border-[#232A34] bg-[#0D1014] p-2.5">
         <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
           <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
-            SSE Event Frame Log
+            Event log
           </h2>
           <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
-            {events.length} frames
+            {events.length} events
           </span>
         </div>
 
@@ -279,7 +280,7 @@ export function DagTracePanel({
               {events.length === 0 ? (
                 <tr>
                   <td colSpan={3} className="py-3 text-[#64748B]">
-                    No SSE frames recorded for the current trace.
+                    No events yet.
                   </td>
                 </tr>
               ) : (

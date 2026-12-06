@@ -81,7 +81,7 @@ export function SystemDashboard({
       <div className="flex flex-wrap items-center justify-between gap-2 border border-[#232A34] bg-[#111419] px-3 py-2">
         <div>
           <h1 className="text-[16px] font-semibold text-[#E6EDF3]">
-            System Telemetry &amp; LinUCB Bandit Dashboard
+            System telemetry
           </h1>
           <p className="font-mono-tabular text-[12px] text-[#94A3B8]">
             Polling GET /v1/health &amp; GET /v1/metrics · last sync {lastUpdatedAt ?? "--"}
@@ -111,7 +111,7 @@ export function SystemDashboard({
         {/* Active Providers */}
         <div className="border border-[#232A34] bg-[#111419] p-3">
           <div className="flex items-center justify-between border-b border-[#232A34] pb-1.5">
-            <h2 className="text-[13px] font-semibold text-[#E6EDF3]">Active Providers</h2>
+            <h2 className="text-[13px] font-semibold text-[#E6EDF3]">Providers</h2>
             <span
               className={`font-mono-tabular text-[12px] font-semibold ${
                 health?.status === "ok" ? "text-[#10B981]" : "text-[#EF4444]"
@@ -140,7 +140,7 @@ export function SystemDashboard({
         {/* Semantic Cache Hit Rate */}
         <div className="border border-[#232A34] bg-[#111419] p-3">
           <div className="flex items-center justify-between border-b border-[#232A34] pb-1.5">
-            <h2 className="text-[13px] font-semibold text-[#E6EDF3]">Semantic Cache Hit Rate</h2>
+            <h2 className="text-[13px] font-semibold text-[#E6EDF3]">Cache hit rate</h2>
             <span className="font-mono-tabular text-[12px] text-[#10B981]">SQLite</span>
           </div>
           <div className="font-mono-tabular mt-2 text-[22px] font-semibold text-[#E6EDF3]">
@@ -163,7 +163,7 @@ export function SystemDashboard({
         {/* Latency Breakdown */}
         <div className="border border-[#232A34] bg-[#111419] p-3">
           <div className="flex items-center justify-between border-b border-[#232A34] pb-1.5">
-            <h2 className="text-[13px] font-semibold text-[#E6EDF3]">Latency Breakdown</h2>
+            <h2 className="text-[13px] font-semibold text-[#E6EDF3]">Latency</h2>
             <span className="font-mono-tabular text-[12px] text-[#38BDF8]">Pre vs Total</span>
           </div>
           <div className="font-mono-tabular mt-2 flex items-baseline gap-3">
@@ -194,7 +194,7 @@ export function SystemDashboard({
         <div className="border border-[#232A34] bg-[#111419] p-3">
           <div className="flex items-center justify-between border-b border-[#232A34] pb-1.5">
             <h2 className="text-[13px] font-semibold text-[#E6EDF3]">
-              Cost Savings vs Frontier Baseline
+              Savings vs always-frontier
             </h2>
             <span className="font-mono-tabular text-[12px] text-[#10B981]">USD</span>
           </div>
@@ -227,7 +227,7 @@ export function SystemDashboard({
         <div className="border border-[#232A34] bg-[#111419] p-3">
           <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
             <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
-              Domain Routing Distribution
+              Routes by domain
             </h2>
             <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
               {domainEntries.reduce((acc, d) => acc + d.count, 0)} spans
@@ -277,7 +277,7 @@ export function SystemDashboard({
         <div className="border border-[#232A34] bg-[#111419] p-3">
           <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
             <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
-              Pre-Router vs Total Latency (ms)
+              Pre-router vs total latency (ms)
             </h2>
             <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
               design target: pre-router &lt;15 ms
@@ -328,7 +328,7 @@ export function SystemDashboard({
       <div className="border border-[#232A34] bg-[#111419] p-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#232A34] pb-2">
           <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
-            LinUCB Contextual Bandit Arms &amp; Learned Weights
+            Bandit arms (LinUCB)
           </h2>
           <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
             Score = lambda * quality_reward - normalized_cost
@@ -387,7 +387,7 @@ export function SystemDashboard({
       <div className="border border-[#232A34] bg-[#111419] p-3">
         <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
           <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
-            Recent OTel GenAI Spans (traces.db)
+            Recent spans
           </h2>
           <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
             {metrics?.recent_spans.length ?? 0} latest

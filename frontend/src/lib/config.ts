@@ -71,14 +71,14 @@ export const SAMPLE_PROMPTS: readonly SamplePrompt[] = [
 ];
 
 export const DAG_NODES: ReadonlyArray<{ id: string; label: string; group: string }> = [
-  { id: "math_tool", label: "SymPy AST Sandbox", group: "Tool / Retrieval" },
-  { id: "crag_rag", label: "Qdrant + CRAG Grader", group: "Tool / Retrieval" },
-  { id: "multimodal_vision", label: "Multimodal Vision", group: "Multimodal" },
-  { id: "multimodal_audio", label: "Multimodal Audio", group: "Multimodal" },
-  { id: "tier_1_small", label: "Tier 1 Small", group: "LLM Tiers" },
-  { id: "tier_2_mid", label: "Tier 2 Medium", group: "LLM Tiers" },
-  { id: "tier_3_frontier", label: "Tier 3 Reasoning", group: "LLM Tiers" },
-  { id: "verifier", label: "Cross-Model Verifier", group: "Assurance" },
+  { id: "math_tool", label: "SymPy sandbox", group: "Tool / Retrieval" },
+  { id: "crag_rag", label: "Qdrant + CRAG", group: "Tool / Retrieval" },
+  { id: "multimodal_vision", label: "Vision", group: "Multimodal" },
+  { id: "multimodal_audio", label: "Audio", group: "Multimodal" },
+  { id: "tier_1_small", label: "Tier 1 · small", group: "LLM Tiers" },
+  { id: "tier_2_mid", label: "Tier 2 · mid", group: "LLM Tiers" },
+  { id: "tier_3_frontier", label: "Tier 3 · frontier", group: "LLM Tiers" },
+  { id: "verifier", label: "Verifier", group: "Assurance" },
 ];
 
 const NODE_ID_ALIASES: Record<string, string> = {

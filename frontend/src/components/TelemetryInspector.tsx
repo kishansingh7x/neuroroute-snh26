@@ -98,7 +98,7 @@ export function TelemetryInspector({
       <div className="border border-[#232A34] bg-[#0D1014] p-2.5">
         <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
           <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
-            Trace OTel Ledger
+            Cost &amp; latency
           </h2>
           <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
             {finalResult ? (finalResult.cache_hit ? "CACHE HIT" : "EXECUTION") : "--"}
@@ -155,7 +155,7 @@ export function TelemetryInspector({
       <div className="border border-[#232A34] bg-[#0D1014] p-2.5">
         <div className="flex items-center justify-between border-b border-[#232A34] pb-2">
           <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
-            LinUCB Bandit &amp; Cache State
+            Bandit &amp; cache
           </h2>
           <span className="font-mono-tabular text-[12px] text-[#94A3B8]">
             hit {cacheRate}
