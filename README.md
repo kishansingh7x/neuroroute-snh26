@@ -178,11 +178,17 @@ docs/             PRD, architecture, phases, design, benchmark report, verificat
 
 ---
 
-## Built with
+## Stack
 
-FastAPI · Uvicorn · Pydantic · httpx · SymPy · Qdrant (embedded) · semantic-router · FastEmbed
-(`BAAI/bge-small-en-v1.5`) · ONNX Runtime · OpenTelemetry · SQLite · Next.js · React · TypeScript ·
-Tailwind CSS · Docker · Caddy · AWS EC2 · Cloudflare Pages.
-Model providers: Groq, Google AI Studio, NVIDIA NIM.
+| Layer | Used for |
+|---|---|
+| **API** | FastAPI + Uvicorn serving `/v1/infer` as Server-Sent Events; Pydantic v2 request/response contracts; one shared `httpx` client for all provider calls |
+| **Routing** | `semantic-router` with FastEmbed (`BAAI/bge-small-en-v1.5`) + BM25; optional ONNX Runtime classifier |
+| **Retrieval** | Qdrant in embedded mode (no separate server), hybrid dense + sparse search |
+| **Math** | SymPy behind a whitelisted AST evaluator |
+| **State and telemetry** | SQLite for cache, bandit state and OpenTelemetry spans |
+| **Models** | Groq, Google AI Studio and NVIDIA NIM; every model ID, price and limit lives in `backend/config.json` |
+| **Console** | Next.js (static export), React, TypeScript, Tailwind CSS, Recharts |
+| **Deployment** | Docker Compose + Caddy (automatic HTTPS) on AWS EC2; console on Cloudflare Pages |
 
-**Author:** Kishan Singh
+Built by **Kishan Singh** for SNH'26.
