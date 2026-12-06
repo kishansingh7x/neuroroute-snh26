@@ -115,8 +115,10 @@ class SemanticDomainRouter:
             if calibration_path
             else self.config.resolve_path(self.config.dataset.calibration_path)
         )
-        if target.name == "test.jsonl":
-            raise ValueError("Calibration on eval/test.jsonl is strictly prohibited by Rules.md")
+        # Guard by the configured held-out path (any name or relative spelling), plus any test*.jsonl copy.
+        test_path = self.config.resolve_path(self.config.dataset.test_path).resolve()
+        if target.resolve() == test_path or target.name.startswith("test"):
+            raise ValueError(f"Calibration on the held-out test set ({target.name}) is prohibited by Rules.md")
 
         queries: list[str] = []
         labels: list[str | None] = []

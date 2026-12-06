@@ -43,6 +43,8 @@ class ConfidenceGateResult(BaseModel):
     router_margin: float
     # True/False when a retrieved context exists and the answer states numbers; None = not applicable.
     grounded: bool | None = None
+    # Cross-model verifier verdict on hop 2: PASS, REVISE or UNPARSED (no usable verdict); None = not run.
+    verifier_verdict: str | None = None
 
 
 class TelemetryResult(BaseModel):
@@ -121,6 +123,7 @@ class GateSignals(BaseModel):
     crag_grade: CragGrade | None = None
     margin: float
     grounded: bool | None = None
+    verifier_verdict: str | None = None
 
 
 class GateCheckEvent(BaseModel):

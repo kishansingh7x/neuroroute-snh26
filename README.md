@@ -173,8 +173,8 @@ docs/             PRD, architecture, phases, design, benchmark report, verificat
 - Multimodal paths are exercised with synthetic fixtures and are not graded.
 - The ONNX classifier's training script and data are not in the repository, so it is labelled
   experimental; the semantic router is the evaluated path.
-- 15 benchmark rows failed with Groq rate limits on the preview frontier model; a circuit breaker and
-  a model availability canary are not implemented yet.
+- 15 benchmark rows failed with Groq rate limits on the preview frontier model. A per-model circuit
+  breaker now skips a model that keeps failing; a model availability canary is not implemented yet.
 
 ---
 

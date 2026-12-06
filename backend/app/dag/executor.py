@@ -802,7 +802,7 @@ class DagExecutor:
                         hop=2,
                         node_id="verifier",
                         latency_ms=ver_res.latency_ms,
-                        status="ok",
+                        status="ok" if ver_res.verdict != "REVISE" else "failed",
                     ),
                 )
                 gate_eval = self.s.gate.evaluate(
@@ -817,6 +817,7 @@ class DagExecutor:
                     truncated=last_truncated,
                     context=grounding_context,
                     query=request.query,
+                    verifier_verdict=ver_res.verdict,
                 )
                 yield format_sse_event(
                     "gate_check",

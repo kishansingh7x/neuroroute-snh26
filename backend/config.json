@@ -3,7 +3,9 @@
     "name": "neuroroute-inference-engine",
     "version": "0.1.0",
     "max_hops": 2,
-    "request_timeout_seconds": 60.0
+    "request_timeout_seconds": 60.0,
+    "max_query_chars": 4000,
+    "max_media_bytes": 10485760
   },
   "providers": {
     "groq": {
@@ -15,7 +17,9 @@
       "tpm_burst": 8000,
       "tpm_enabled": false,
       "rpm_limit": 28,
-      "retry_budget_seconds": 3.0
+      "retry_budget_seconds": 3.0,
+      "breaker_failure_threshold": 3,
+      "breaker_cooldown_seconds": 30.0
     },
     "google_ai_studio": {
       "base_url": "https://generativelanguage.googleapis.com/v1beta",
@@ -26,7 +30,9 @@
       "tpm_burst": 250000,
       "tpm_enabled": true,
       "rpm_limit": 28,
-      "retry_budget_seconds": 3.0
+      "retry_budget_seconds": 3.0,
+      "breaker_failure_threshold": 3,
+      "breaker_cooldown_seconds": 30.0
     },
     "nvidia_nim": {
       "base_url": "https://integrate.api.nvidia.com/v1",
@@ -37,7 +43,9 @@
       "tpm_burst": 250000,
       "tpm_enabled": true,
       "rpm_limit": 36,
-      "retry_budget_seconds": 3.0
+      "retry_budget_seconds": 3.0,
+      "breaker_failure_threshold": 3,
+      "breaker_cooldown_seconds": 30.0
     }
   },
   "models": {

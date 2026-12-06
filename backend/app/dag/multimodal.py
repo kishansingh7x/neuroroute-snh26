@@ -9,6 +9,11 @@ from backend.app.gateway.providers import ProviderGateway
 from backend.app.schemas import MediaAttachment
 
 
+TRANSCRIBE_INSTRUCTION = (
+    "Transcribe the attached audio verbatim. Output only the transcript text, with no commentary and no answer."
+)
+
+
 @dataclass(slots=True)
 class MultimodalResult:
     modality: str  # "audio" | "vision"
@@ -38,9 +43,11 @@ class MultimodalHandler:
     async def process(self, query: str, media: MediaAttachment) -> MultimodalResult:
         if media.mime_type.startswith("audio/"):
             audio_model = self.config.tier_routing["audio"]
+            # Whisper ignores chat messages, but a failover model (Gemini) reads them: ask it to transcribe,
+            # never to answer, so the next step always receives a transcript and not an unverified answer.
             resp = await self.gateway.generate(
                 model_id=audio_model,
-                messages=[{"role": "user", "content": query}],
+                messages=[{"role": "user", "content": TRANSCRIBE_INSTRUCTION}],
                 media=media,
             )
             return MultimodalResult(

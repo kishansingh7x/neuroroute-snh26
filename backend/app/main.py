@@ -165,6 +165,7 @@ def create_app(services: DagServices | None = None, config: AppConfig | None = N
             },
             "domain_distribution": {str(r["domain"]): int(r["cnt"]) for r in domain_rows},
             "provider_error_counts": dict(svc.gateway.error_counts),
+            "circuit_breakers": svc.gateway.breaker_snapshot(),
             "bandit_arms": svc.bandit.get_stats(),
             "recent_spans": svc.telemetry.fetch_spans(limit=25),
         }
@@ -172,6 +173,24 @@ def create_app(services: DagServices | None = None, config: AppConfig | None = N
     @app.post("/v1/infer", response_model=None)
     async def infer(payload: InferRequest, request: Request) -> StreamingResponse | InferResponse:
         svc: DagServices = request.app.state.services
+        limits = svc.config.service
+        if len(payload.query) > limits.max_query_chars:
+            raise HTTPException(
+                status_code=413,
+                detail={"code": "QUERY_TOO_LONG", "message": f"Query exceeds {limits.max_query_chars} characters"},
+            )
+        if payload.media is not None:
+            # Decoded size from the base64 length, without decoding a possibly huge payload first.
+            b64 = payload.media.data_base64
+            decoded_bytes = (len(b64) * 3) // 4 - b64[-2:].count("=")
+            if decoded_bytes > limits.max_media_bytes:
+                raise HTTPException(
+                    status_code=413,
+                    detail={
+                        "code": "MEDIA_TOO_LARGE",
+                        "message": f"Attachment exceeds {limits.max_media_bytes // (1024 * 1024)} MB",
+                    },
+                )
         executor = DagExecutor(svc)
         if payload.stream:
             return StreamingResponse(

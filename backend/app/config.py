@@ -33,6 +33,9 @@ class ServiceConfig(BaseModel):
     version: str
     max_hops: int = Field(ge=1, le=2)
     request_timeout_seconds: float = Field(default=60.0, gt=0)
+    # Request limits enforced at /v1/infer before any provider is called (cost and abuse guard).
+    max_query_chars: int = Field(default=4000, gt=0)
+    max_media_bytes: int = Field(default=10_485_760, gt=0)
 
 
 class ProviderConfig(BaseModel):
@@ -45,6 +48,10 @@ class ProviderConfig(BaseModel):
     tpm_burst: int | None = Field(default=None, gt=0)
     tpm_enabled: bool = False
     rpm_limit: int | None = None
+    # Circuit breaker: after this many consecutive transient failures (429 / 5xx / timeout) a model is skipped
+    # for the cooldown and requests go straight to its failover, instead of paying the retry budget every time.
+    breaker_failure_threshold: int = Field(default=3, ge=1)
+    breaker_cooldown_seconds: float = Field(default=30.0, gt=0)
 
     def resolve_api_key(self) -> str:
         """Read provider API key from environment without hardcoding."""

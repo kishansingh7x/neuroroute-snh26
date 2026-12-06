@@ -15,6 +15,8 @@ _JSON_BLOCK_RE = re.compile(r"\{.*\}", re.DOTALL)
 @dataclass(slots=True)
 class VerificationResult:
     passed: bool
+    # The answer returned to the user is always the generator's draft: a REVISE never silently swaps in the
+    # verifier's text (often a smaller model); it fails the confidence gate instead and its issues are kept.
     final_answer: str
     issues: list[str]
     verifier_model: str
@@ -30,6 +32,8 @@ class VerificationResult:
     queue_wait_ms: float = 0.0
     retry_wait_ms: float = 0.0
     service_ms: float = 0.0
+    verdict: str = "UNPARSED"  # "PASS" | "REVISE" | "UNPARSED" (verifier gave no usable JSON verdict)
+    revised_answer: str | None = None
 
 
 class CrossModelVerifier:
@@ -77,28 +81,32 @@ class CrossModelVerifier:
             reasoning_effort=self.config.resolve_reasoning_effort(verifier_model, preset),
         )
 
-        passed = True
+        # Unparseable or unknown output is "no verdict", never an implicit PASS.
+        verdict = "UNPARSED"
         issues: list[str] = []
-        final_answer = draft_answer
+        revised_answer: str | None = None
 
         match = _JSON_BLOCK_RE.search(resp.text or "")
         if match:
             try:
                 parsed = json.loads(match.group(0))
-                verdict = str(parsed.get("verdict", "PASS")).upper()
-                passed = verdict == "PASS"
+            except json.JSONDecodeError:
+                parsed = None
+            if isinstance(parsed, dict):
+                raw_verdict = str(parsed.get("verdict", "")).strip().upper()
+                if raw_verdict in ("PASS", "REVISE"):
+                    verdict = raw_verdict
                 raw_issues = parsed.get("issues", [])
                 if isinstance(raw_issues, list):
                     issues = [str(item) for item in raw_issues if item]
-                revised = str(parsed.get("revised_answer", "")).strip()
-                if not passed and revised:
-                    final_answer = revised
-            except json.JSONDecodeError:
-                pass
+                revised = str(parsed.get("revised_answer", "") or "").strip()
+                revised_answer = revised or None
+        if verdict == "UNPARSED":
+            issues = issues or ["verifier returned no usable verdict"]
 
         return VerificationResult(
-            passed=passed,
-            final_answer=final_answer,
+            passed=verdict == "PASS",
+            final_answer=draft_answer,
             issues=issues,
             verifier_model=resp.model,
             verifier_provider=resp.provider,
@@ -113,4 +121,6 @@ class CrossModelVerifier:
             queue_wait_ms=resp.queue_wait_ms,
             retry_wait_ms=resp.retry_wait_ms,
             service_ms=resp.service_ms,
+            verdict=verdict,
+            revised_answer=revised_answer,
         )

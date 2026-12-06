@@ -269,6 +269,9 @@ class ProviderGateway:
         # Instance default; the benchmark's strict mode sets False so every answer comes from the model it names.
         self.allow_failover = allow_failover
         self._external_client = client
+        self._clock = clock
+        # model_id -> [consecutive transient failures, monotonic time the circuit stays open until]
+        self._breakers: dict[str, list[float]] = {}
         self._sleep_fn = sleep_fn
         self._rand_fn = rand_fn
         self.limiters: dict[str, TokenBucketLimiter] = {}
@@ -299,6 +302,35 @@ class ProviderGateway:
             "auth": 0,
             "config": 0,
             "parse": 0,
+        }
+
+    def _breaker_open(self, model_id: str) -> bool:
+        state = self._breakers.get(model_id)
+        return bool(state and state[1] > self._clock())
+
+    def _breaker_record(self, model_id: str, err: ProviderError | None) -> None:
+        """Close the circuit on success; open it after N consecutive transient failures (re-opens on a failed probe)."""
+        if err is None:
+            self._breakers.pop(model_id, None)
+            return
+        if err.kind not in FAILOVER_KINDS:
+            return
+        prov = self.config.providers[self.config.models[model_id].provider]
+        state = self._breakers.setdefault(model_id, [0.0, 0.0])
+        state[0] += 1
+        if state[0] >= prov.breaker_failure_threshold:
+            state[1] = self._clock() + prov.breaker_cooldown_seconds
+
+    def breaker_snapshot(self) -> dict[str, dict[str, Any]]:
+        """Per-model circuit state for /v1/metrics (only models that have failed recently)."""
+        now = self._clock()
+        return {
+            model_id: {
+                "open": state[1] > now,
+                "consecutive_failures": int(state[0]),
+                "reopens_in_s": round(max(0.0, state[1] - now), 1),
+            }
+            for model_id, state in self._breakers.items()
         }
 
     def _ordered_failovers(
@@ -477,25 +509,35 @@ class ProviderGateway:
             client = httpx.AsyncClient()
             owns_client = True
 
+        may_failover = self.allow_failover if allow_failover is None else allow_failover
         try:
-            resp, attempts, primary_err = await self._run_with_truncation_retry(
-                client=client,
-                model_id=model_id,
-                model_cfg=primary_cfg,
-                messages=messages,
-                media=media,
-                temperature=temperature,
-                max_tokens=effective_max_tokens,
-                reasoning_effort=reasoning_effort,
-                seed=seed,
-            )
+            circuit_err = ProviderError("server", f"circuit open for {model_id} after repeated transient failures")
+            if may_failover and self._breaker_open(model_id) and self._ordered_failovers(primary_cfg, circuit_err, media):
+                # Skip a model that keeps failing for its cooldown rather than paying its retry budget again.
+                resp = None
+                attempts = [
+                    Attempt(provider=primary_cfg.provider, model=model_id, ok=False, error_kind="server", breaker_open=True)
+                ]
+                primary_err = circuit_err
+            else:
+                resp, attempts, primary_err = await self._run_with_truncation_retry(
+                    client=client,
+                    model_id=model_id,
+                    model_cfg=primary_cfg,
+                    messages=messages,
+                    media=media,
+                    temperature=temperature,
+                    max_tokens=effective_max_tokens,
+                    reasoning_effort=reasoning_effort,
+                    seed=seed,
+                )
+                self._breaker_record(model_id, primary_err)
             if resp is not None and primary_err is None:
                 return self._aggregate_attempts(resp, attempts, provider_failover=False)
 
             assert primary_err is not None
             # Only transient failures (429 / 5xx / timeout) may fail over. Auth, config (400/404) and
             # parse errors must surface loudly instead of being silently answered by another model.
-            may_failover = self.allow_failover if allow_failover is None else allow_failover
             if not may_failover or primary_err.kind not in FAILOVER_KINDS:
                 raise ProviderGatewayError(
                     "PROVIDER_FAILED",
@@ -528,6 +570,9 @@ class ProviderGateway:
                 if not prov_cfg.resolve_api_key() and len(candidates) > 1:
                     errors.append(f"{failover_id}: missing {prov_cfg.api_key_env}")
                     continue
+                if self._breaker_open(failover_id) and failover_id != candidates[-1]:
+                    errors.append(f"{failover_id}: circuit open")
+                    continue
                 attempted_any = True
                 fb_max_tokens = max_tokens if max_tokens is not None else failover_cfg.max_completion_tokens
                 # Do not leak primary provider's reasoning_effort into failover provider
@@ -543,6 +588,7 @@ class ProviderGateway:
                     seed=seed,
                 )
                 all_attempts.extend(fb_attempts)
+                self._breaker_record(failover_id, fb_err)
                 if fb_resp is not None and fb_err is None:
                     return self._aggregate_attempts(
                         fb_resp,

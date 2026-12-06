@@ -85,6 +85,7 @@ class MultiSignalConfidenceGate:
         truncated: bool = False,
         context: str | None = None,
         query: str = "",
+        verifier_verdict: str | None = None,
     ) -> GateEvaluation:
         stripped = (answer or "").strip()
         grounded = numbers_grounded(stripped, context, query, self.config.gate.min_grounded_number_ratio)
@@ -99,12 +100,15 @@ class MultiSignalConfidenceGate:
             )
         )
 
+        # A REVISE from the independent verifier is a failed check; UNPARSED is no signal either way.
+        verifier_ok = verifier_verdict != "REVISE"
         signals = GateSignals(
             schema_valid=schema_valid,
             tool_ok=tool_ok,
             crag_grade=crag_grade,
             margin=round(router_margin, 4),
             grounded=grounded,
+            verifier_verdict=verifier_verdict,
         )
 
         # Unsafe AST/code injection (exit_code == 2) fails immediately with no LLM escalation
@@ -120,6 +124,7 @@ class MultiSignalConfidenceGate:
                     crag_grade=crag_grade,
                     router_margin=round(router_margin, 4),
                     grounded=grounded,
+                    verifier_verdict=verifier_verdict,
                 ),
                 reason="unsafe_tool_rejected",
             )
@@ -147,13 +152,14 @@ class MultiSignalConfidenceGate:
                     crag_grade=crag_grade,
                     router_margin=round(router_margin, 4),
                     grounded=grounded,
+                    verifier_verdict=verifier_verdict,
                 ),
                 reason="escalate_on_gate_signal",
             )
 
         # At max_hops or when all required signals pass
         final_passed = (
-            schema_valid and not truncated and tool_ok and crag_ok and grounded is not False
+            schema_valid and not truncated and tool_ok and crag_ok and grounded is not False and verifier_ok
         )
         return GateEvaluation(
             passed=final_passed,
@@ -166,6 +172,7 @@ class MultiSignalConfidenceGate:
                 crag_grade=crag_grade,
                 router_margin=round(router_margin, 4),
                 grounded=grounded,
+                verifier_verdict=verifier_verdict,
             ),
             reason="gate_passed" if final_passed else "max_hops_reached",
         )
