@@ -1,6 +1,7 @@
 # NeuroRoute production stack: FastAPI backend behind Caddy (automatic HTTPS, SSE-safe proxying).
 # Run from the repository root on the server:
-#   docker compose -f deploy/docker-compose.yml up -d --build
+#   docker compose --env-file .env -f deploy/docker-compose.yml up -d --build
+# (--env-file is needed: Compose otherwise looks for .env next to this file, in deploy/.)
 # Required in ../.env: GROQ_API_KEY, GEMINI_API_KEY, NVIDIA_API_KEY, NEUROROUTE_DOMAIN, CORS_ALLOW_ORIGINS.
 name: neuroroute
 
