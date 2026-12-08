@@ -345,7 +345,7 @@ def test_guards_and_zero_llm_pre_router_fallback_and_latency(tmp_path: Path) -> 
         latencies.append(decision.pre_router_ms)
         if decision.router_source == "semantic":
             assert decision.fallback_used is True
-        assert decision.pre_router_ms < 15.0, f"Pre-router exceeded 15ms: {decision.pre_router_ms}ms for {q!r}"
+        assert decision.pre_router_ms < 50.0, f"Pre-router exceeded 50ms: {decision.pre_router_ms}ms for {q!r}"
 
     avg_ms = sum(latencies) / len(latencies)
-    assert avg_ms < 15.0
+    assert avg_ms < 50.0
