@@ -44,6 +44,8 @@ export function DagTracePanel({
   errorBanner,
 }: DagTracePanelProps) {
   const effectiveMargin = routeDecision?.margin ?? latestGate?.signals.margin ?? finalResult?.confidence_gate.router_margin;
+  const effectivePreRouterMs = routeDecision?.pre_router_ms ?? finalResult?.telemetry.pre_router_ms;
+  const cachedRouter = finalResult?.execution_path.find((s) => s.startsWith("router:"))?.replace("router:", "");
   const displayedAnswer = finalResult?.answer ?? streamedAnswer;
 
   return (
@@ -177,7 +179,13 @@ export function DagTracePanel({
             Route decision
           </h2>
           <span className="font-mono-tabular text-[12px] text-(--color-ink-2)">
-            {routeDecision ? `trace ${routeDecision.trace_id.slice(0, 8)}` : isStreaming ? "awaiting route_decision" : "idle"}
+            {routeDecision
+              ? `trace ${routeDecision.trace_id.slice(0, 8)}`
+              : finalResult
+                ? `trace ${finalResult.trace_id.slice(0, 8)}${finalResult.cache_hit ? " \u00b7 cached" : ""}`
+                : isStreaming
+                  ? "awaiting route_decision"
+                  : "idle"}
           </span>
         </div>
 
@@ -185,13 +193,19 @@ export function DagTracePanel({
           <div>
             <dt className="text-(--color-ink-2)">Source</dt>
             <dd className="font-mono-tabular mt-0.5 text-(--color-ink)">
-              {routeDecision ? routeDecision.router_source : "--"}
+              {routeDecision
+                ? routeDecision.router_source
+                : finalResult?.cache_hit
+                  ? cachedRouter
+                    ? `cache (${cachedRouter})`
+                    : "semantic_cache"
+                  : "--"}
             </dd>
           </div>
           <div>
             <dt className="text-(--color-ink-2)">Domain</dt>
             <dd className="font-mono-tabular mt-0.5 truncate text-(--color-ink)" title={routeDecision?.domain ?? undefined}>
-              {routeDecision?.domain ?? "--"}
+              {routeDecision?.domain ?? (finalResult?.cache_hit ? "cached" : "--")}
             </dd>
           </div>
           <div>
@@ -215,19 +229,31 @@ export function DagTracePanel({
           <div>
             <dt className="text-(--color-ink-2)">Pre-Router</dt>
             <dd className="font-mono-tabular mt-0.5 text-(--color-ink)">
-              {routeDecision ? `${routeDecision.pre_router_ms.toFixed(2)} ms` : "--"}
+              {effectivePreRouterMs !== undefined ? `${effectivePreRouterMs.toFixed(2)} ms` : "--"}
             </dd>
           </div>
         </dl>
 
-        {routeDecision && (
+        {(routeDecision || finalResult?.cache_hit) && (
           <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-(--color-rule) pt-2 text-[12px] text-(--color-ink-2)">
+            {routeDecision ? (
+              <span>
+                Bandit arm:{" "}
+                <span className="font-mono-tabular text-(--color-ink)">{routeDecision.bandit_arm}</span>
+              </span>
+            ) : (
+              <span>
+                Cache:{" "}
+                <span className="font-mono-tabular text-(--color-ink)">
+                  semantic hit ({finalResult?.hops_used ?? 0} hops)
+                </span>
+              </span>
+            )}
             <span>
-              Bandit arm:{" "}
-              <span className="font-mono-tabular text-(--color-ink)">{routeDecision.bandit_arm}</span>
-            </span>
-            <span>
-              Preset: <span className="font-mono-tabular text-(--color-ink)">{routeDecision.preset}</span>
+              Preset:{" "}
+              <span className="font-mono-tabular text-(--color-ink)">
+                {(routeDecision ?? finalResult)?.preset}
+              </span>
             </span>
           </div>
         )}

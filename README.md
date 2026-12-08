@@ -84,11 +84,11 @@ Three presets trade latency against assurance: **Edge / Low-Latency**, **Balance
 ## Verification
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q backend/tests      # 111 passed
+.\.venv\Scripts\python.exe -m pytest -q backend/tests      # 120 passed
 .\.venv\Scripts\python.exe -m eval.check_gold              # checked 160 rows, 0 problem(s)
 ```
 
-- **111 backend tests** cover the gateway, failover rules, guards, the math sandbox, CRAG, the gate, the
+- **120 backend tests** cover the gateway, failover rules, guards, the math sandbox, CRAG, the gate, the
   cache, the bandit credit rule, the SSE executor and the graders. The grader tests include must-fail cases
   for every accepted answer shape.
 - **`eval/check_gold.py`** recomputes every math gold answer with SymPy, checks that every RAG gold figure
