@@ -101,4 +101,8 @@ Evaluated on **90 graded questions per configuration** (`30` QA, `30` multi-hop 
 - **Frontend:** `cd frontend && npm install && npm run dev`
 - **EC2 Deploy:** `docker compose --env-file .env -f deploy/docker-compose.yml up -d --build`
 
-Built by **Kishan Singh** for SNH'26 · Licensed under the [MIT License](LICENSE).
+---
+
+## **License**
+
+Built by **Kishan Singh** for **SNH'26** · Licensed under the [MIT License](LICENSE).
