@@ -20,6 +20,8 @@ Built for **SNH'26 · AI Track (`SNH-AI-02`)**, NeuroRoute replaces static "alwa
 
 ---
 
+![NeuroRoute Live Observability Console](docs/assets/console-hero.png)
+
 ## Try the Live EC2 Engine in 5 Seconds
 
 ```bash
