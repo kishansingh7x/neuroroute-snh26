@@ -89,6 +89,40 @@ Evaluated on **90 graded questions per configuration** (`30` QA, `30` multi-hop 
 
 ---
 
+## **Project Structure**
+
+```text
+neuroroute-snh26/
+├── backend/
+│   └── app/
+│       ├── main.py                  # FastAPI + SSE streaming inference engine (/v1/infer, /v1/health, /v1/metrics)
+│       ├── router/
+│       │   └── pre_router.py        # 3-stage zero-LLM cascade (Regex/AST guards -> CPU ONNX -> bge-small + BM25)
+│       ├── dag/
+│       │   ├── executor.py          # Bounded DAG runner enforcing max_hops = 2 and provider failover
+│       │   ├── math_tool.py         # Restricted AST + SymPy symbolic math evaluator ($0 token offload)
+│       │   └── gate.py              # Multi-signal Confidence Gate (Pydantic schema, CRAG grade, router margin)
+│       ├── rag/                     # Qdrant hybrid RRF retrieval (neuroroute_corpus) + Corrective RAG grader
+│       └── bandit/
+│           └── bandit.py            # Online LinUCB contextual bandit with Hop-1 credit assignment & SQLite cache
+├── frontend/                        # Next.js + TypeScript live observability console (Console, Telemetry, Benchmark)
+├── eval/
+│   ├── run_benchmark.py             # 5-way held-out ablation runner with 95% bootstrap confidence intervals
+│   ├── locks.json                   # SHA-256 cryptographic locks for held-out test splits
+│   └── check_readme.py              # Automated CI verifier matching README claims to benchmark artifacts
+├── deploy/
+│   └── docker-compose.yml           # Production AWS EC2 stack (FastAPI container + Caddy 2 automatic TLS)
+├── docs/
+│   ├── Architecture.md              # End-to-end system design & routing invariants
+│   ├── Benchmarks.md                # Full held-out ablation tables & execution breakdowns
+│   ├── Security_and_Boundaries.md   # AST sandbox isolation & prompt-guard threat model
+│   └── assets/                      # Live console screenshot & benchmark charts
+├── examples/
+│   └── demo_queries.py              # Zero-dependency CLI walkthrough against live EC2 endpoint
+└── .github/workflows/               # Automated CI running pytest suite + README claim verification
+```
+---
+
 ## Verification & Quickstart
 
 ```powershell
